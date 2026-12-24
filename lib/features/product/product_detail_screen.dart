@@ -399,36 +399,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             }),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 150),
-                              constraints: const BoxConstraints(minWidth: 56),
+                              constraints: const BoxConstraints(
+                                minWidth: 56,
+                                minHeight: 48,
+                              ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 13,
                               ),
                               decoration: BoxDecoration(
                                 color: _size == s
-                                    ? Theme.of(context).colorScheme.onSurface
-                                    : null,
+                                    ? AppColors.primary
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(15),
                                 border: Border.all(
                                   color: _size == s
-                                      ? Theme.of(context).colorScheme.onSurface
+                                      ? AppColors.primary
                                       : (_sizeError
                                             ? AppColors.foreground(
                                                 AppColors.danger,
                                                 Theme.of(context).brightness,
                                               )
-                                            : borderColor(context)),
+                                            : const Color(0xFF9CA3AF)),
                                 ),
                               ),
                               child: Text(
                                 s,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: _size == s
-                                      ? Theme.of(context)
-                                            .scaffoldBackgroundColor
-                                      : null,
+                                      ? Colors.white
+                                      : const Color(0xFF1F2937),
                                 ),
                               ),
                             ),

@@ -423,7 +423,7 @@ class ResultsView extends StatelessWidget {
       case SortOption.featured:
         return 'Featured';
       case SortOption.popular:
-        return 'Most popular';
+        return 'Best selling';
       case SortOption.newest:
         return 'Newest';
       case SortOption.priceLow:

@@ -90,29 +90,15 @@ class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
             ),
             SizedBox(
               height:
-                  56 *
+              56 *
                   MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: const Text('All'),
-                      selected: _filter == null,
-                      onSelected: (_) => setState(() => _filter = null),
-                    ),
-                  ),
-                  for (final s in PaymentStatus.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(s.label),
-                        selected: _filter == s,
-                        onSelected: (_) => setState(() => _filter = s),
-                      ),
-                    ),
+                  _filterChip('All', null),
+                  for (final status in PaymentStatus.values)
+                    _filterChip(status.label, status),
                 ],
               ),
             ),
@@ -203,6 +189,35 @@ class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _filterChip(String label, PaymentStatus? status) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selected = _filter == status;
+    final background = selected
+        ? AppColors.primary
+        : (isDark ? const Color(0xFF252B36) : Colors.white);
+
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(
+          label,
+          style: TextStyle(
+            color: selected || isDark ? Colors.white : Colors.black87,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        selected: selected,
+        onSelected: (_) => setState(() => _filter = status),
+        showCheckmark: false,
+        color: WidgetStatePropertyAll(background),
+        side: BorderSide(
+          color: selected ? AppColors.primary : borderColor(context),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }

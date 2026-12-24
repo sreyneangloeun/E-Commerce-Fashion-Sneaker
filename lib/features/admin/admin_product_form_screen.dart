@@ -392,7 +392,10 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
   }
 
   Future<void> _addCustomSize() async {
-    final existingSizes = Set<String>.of(_sizes);
+    final existingSizes = {
+      ..._sizes,
+      ..._sizePresets.values.expand((sizes) => sizes),
+    };
     final size = await showDialog<String>(
       context: context,
       builder: (_) => _CustomSizeDialog(existingSizes: existingSizes),

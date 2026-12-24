@@ -319,5 +319,14 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('EU 42'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Custom').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'XS');
+    await tester.tap(find.widgetWithText(TextButton, 'Add').last);
+    await tester.pumpAndSettle();
+    expect(find.text('This size is already added.'), findsOneWidget);
   });
 }

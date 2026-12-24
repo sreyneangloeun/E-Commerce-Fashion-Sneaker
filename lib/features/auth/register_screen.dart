@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/widgets/tr_text.dart';
 import '../../core/branding.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/holiday_theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/nav.dart';
 import '../../core/widgets/widgets.dart';
@@ -64,206 +64,239 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final foreground = theme.colorScheme.onSurface;
+    final accent = AppColors.foreground(AppColors.primary, theme.brightness);
+    final holiday = HolidayTheme.current();
+
+    // Shorter phones get tighter spacing so the form fits on one screen.
+    final compact = MediaQuery.sizeOf(context).height < 760;
+    final gap = compact ? 6.0 : 10.0;
+
+    OutlineInputBorder outline(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    final fieldTheme = theme.copyWith(
+      inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: compact ? 10 : 13,
+        ),
+        filled: true,
+        fillColor: isDark ? const Color(0xFF252B36) : const Color(0xFFF6F7F9),
+        border: outline(Colors.transparent),
+        enabledBorder: outline(Colors.transparent),
+        focusedBorder: outline(AppColors.primary, 1.5),
+      ),
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: ResponsiveBody(
-        maxWidth: 480,
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 30),
-            child: Form(
-              key: _form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Center(
-                    child: BrandLogo.stacked(size: 76),
-                  ),
-
-                  const SizedBox(height: 22),
-
-                  Text(
-                    'Create account',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.7,
-                    ),
-                  ),
-
-                  const SizedBox(height: 6),
-
-                  Text(
-                    'Join us and discover your style.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-
-                  const SizedBox(height: 26),
-
-                  AppTextField(
-                    controller: _name,
-                    label: 'Full name',
-                    hint: 'Enter your full name',
-                    icon: Icons.person_outline_rounded,
-                    keyboard: TextInputType.name,
-                    action: TextInputAction.next,
-                    validator: (value) =>
-                    (value ?? '').trim().length < 2
-                        ? 'Enter your full name'
-                        : null,
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  AppTextField(
-                    controller: _email,
-                    label: 'Email address',
-                    hint: 'Enter your email',
-                    icon: Icons.mail_outline_rounded,
-                    keyboard: TextInputType.emailAddress,
-                    action: TextInputAction.next,
-                    validator: (value) =>
-                    !isEmail(value ?? '')
-                        ? 'Enter a valid email'
-                        : null,
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  AppTextField(
-                    controller: _phone,
-                    label: 'Phone number',
-                    hint: 'Enter your phone number',
-                    icon: Icons.phone_outlined,
-                    keyboard: TextInputType.phone,
-                    action: TextInputAction.next,
-                    validator: (value) =>
-                    RegExp(r'^[+\d][\d\s-]{7,}$')
-                        .hasMatch((value ?? '').trim())
-                        ? null
-                        : 'Enter a valid phone number',
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  AppTextField(
-                    controller: _pw,
-                    label: 'Password',
-                    hint: 'At least 8 characters',
-                    icon: Icons.lock_outline_rounded,
-                    obscure: true,
-                    action: TextInputAction.next,
-                    validator: (value) {
-                      final password = value ?? '';
-
-                      if (password.length < 8) {
-                        return 'Minimum 8 characters required';
-                      }
-
-                      if (!RegExp(r'[A-Za-z]').hasMatch(password) ||
-                          !RegExp(r'\d').hasMatch(password)) {
-                        return 'Include letters and numbers';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  AppTextField(
-                    controller: _pw2,
-                    label: 'Confirm password',
-                    hint: 'Re-enter your password',
-                    icon: Icons.lock_outline_rounded,
-                    obscure: true,
-                    validator: (value) =>
-                    value != _pw.text
-                        ? 'Passwords do not match'
-                        : null,
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: _termsError
-                            ? AppColors.danger
-                            : theme.dividerColor.withValues(alpha: 0.5),
+      backgroundColor: isDark ? theme.scaffoldBackgroundColor : Colors.white,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.center,
+            colors: [
+              isDark ? holiday.darkTint : holiday.tint,
+              isDark ? theme.scaffoldBackgroundColor : Colors.white,
+            ],
+          ),
+        ),
+        child: ResponsiveBody(
+          maxWidth: 480,
+          child: SafeArea(
+            // Scrolls only if needed, for example when the keyboard is open.
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
+              child: Theme(
+                data: fieldTheme,
+                child: Form(
+                  key: _form,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const BackButton(),
+                          const Spacer(),
+                          for (final (icon, color)
+                          in holiday.decorations.take(3)) ...[
+                            Icon(icon, size: 20, color: color),
+                            const SizedBox(width: 8),
+                          ],
+                          const BrandLogo.symbol(size: 44),
+                        ],
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        Checkbox(
-                          value: _terms,
-                          activeColor: AppColors.orange,
-                          onChanged: (value) {
-                            setState(() {
-                              _terms = value ?? false;
-                              _termsError = false;
-                            });
-                          },
+
+                      Text(
+                        'Create account',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: holiday.isHoliday
+                              ? AppColors.foreground(
+                            holiday.accent,
+                            theme.brightness,
+                          )
+                              : foreground,
+                          fontFamily: holiday.isHoliday ? 'serif' : null,
                         ),
-                        Expanded(
-                          child: Text(
-                            'I agree to the Terms & Privacy Policy.',
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        holiday.subtitle ?? 'Join us and discover your style.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      SizedBox(height: gap + 4),
+
+                      AppTextField(
+                        controller: _name,
+                        label: 'Full name',
+                        hint: 'Enter your full name',
+                        icon: Icons.person_outline_rounded,
+                        keyboard: TextInputType.name,
+                        action: TextInputAction.next,
+                        validator: (value) =>
+                        (value ?? '').trim().length < 2
+                            ? 'Enter your full name'
+                            : null,
+                      ),
+
+                      SizedBox(height: gap),
+
+                      AppTextField(
+                        controller: _email,
+                        label: 'Email address',
+                        hint: 'Enter your email',
+                        icon: Icons.mail_outline_rounded,
+                        keyboard: TextInputType.emailAddress,
+                        action: TextInputAction.next,
+                        validator: (value) =>
+                        !isEmail(value ?? '')
+                            ? 'Enter a valid email'
+                            : null,
+                      ),
+
+                      SizedBox(height: gap),
+
+                      AppTextField(
+                        controller: _phone,
+                        label: 'Phone number',
+                        hint: 'Enter your phone number',
+                        icon: Icons.phone_outlined,
+                        keyboard: TextInputType.phone,
+                        action: TextInputAction.next,
+                        validator: (value) =>
+                        RegExp(r'^[+\d][\d\s-]{7,}$')
+                            .hasMatch((value ?? '').trim())
+                            ? null
+                            : 'Enter a valid phone number',
+                      ),
+
+                      SizedBox(height: gap),
+
+                      AppTextField(
+                        controller: _pw,
+                        label: 'Password',
+                        hint: 'At least 8 characters',
+                        icon: Icons.lock_outline_rounded,
+                        obscure: true,
+                        action: TextInputAction.next,
+                        validator: (value) {
+                          final password = value ?? '';
+
+                          if (password.length < 8) {
+                            return 'Minimum 8 characters required';
+                          }
+
+                          if (!RegExp(r'[A-Za-z]').hasMatch(password) ||
+                              !RegExp(r'\d').hasMatch(password)) {
+                            return 'Include letters and numbers';
+                          }
+
+                          return null;
+                        },
+                      ),
+
+                      SizedBox(height: gap),
+
+                      AppTextField(
+                        controller: _pw2,
+                        label: 'Confirm password',
+                        hint: 'Re-enter your password',
+                        icon: Icons.lock_outline_rounded,
+                        obscure: true,
+                        validator: (value) =>
+                        value != _pw.text
+                            ? 'Passwords do not match'
+                            : null,
+                      ),
+
+                      SizedBox(height: gap),
+
+                      Row(
+                        children: [
+                          Checkbox(
+                            value: _terms,
+                            activeColor: AppColors.primary,
+                            isError: _termsError,
+                            visualDensity: VisualDensity.compact,
+                            onChanged: (value) {
+                              setState(() {
+                                _terms = value ?? false;
+                                _termsError = false;
+                              });
+                            },
+                          ),
+                          Expanded(
+                            child: Text(
+                              _termsError
+                                  ? 'Please accept the terms to continue.'
+                                  : 'I agree to the Terms & Privacy Policy.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: _termsError
+                                    ? AppColors.danger
+                                    : foreground,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: gap),
+
+                      SizedBox(
+                        width: double.infinity,
+                        child: PrimaryButton(
+                          'Create Account',
+                          accent: true,
+                          onPressed: _submit,
+                        ),
+                      ),
+
+                      Center(
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: TextButton.styleFrom(foregroundColor: accent),
+                          child: const Text(
+                            'Already have an account? Sign in',
                             style: TextStyle(
                               fontSize: 12,
-                              color: foreground,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-
-                  if (_termsError)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 6, left: 8),
-                      child: Text(
-                        'Please accept the terms to continue.',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.danger,
-                        ),
                       ),
-                    ),
-
-                  const SizedBox(height: 24),
-
-                  SizedBox(
-                    width: double.infinity,
-                    child: PrimaryButton(
-                      'Create Account',
-                      onPressed: _submit,
-                    ),
+                    ],
                   ),
-
-                  const SizedBox(height: 16),
-
-                  Center(
-                    child: Text(
-                      'Your style. Your choice.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

@@ -57,12 +57,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     // ==========================================
 
     Widget stat(
-      IconData icon,
-      String label,
-      String value,
-      String detail, {
-      Color color = AppColors.primary,
-    }) {
+        IconData icon,
+        String label,
+        String value,
+        String detail, {
+          Color color = AppColors.primary,
+        }) {
       return AppCard(
         onTap: switch (label) {
           'Revenue' => () => push(context, const AdminReportsScreen()),
@@ -219,7 +219,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            'Welcome back, ${auth.current!.name.split(' ').first}',
+                            'Welcome back, ${auth.current?.name.split(' ').first ?? ''}',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 23,
@@ -374,17 +374,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                         ? const Color(0xFF7F1D1D)
                                         : const Color(0xFFFEE2E2),
                                     color: WidgetStateProperty.resolveWith((
-                                      states,
-                                    ) {
+                                        states,
+                                        ) {
                                       return states.contains(
-                                            WidgetState.selected,
-                                          )
+                                        WidgetState.selected,
+                                      )
                                           ? (isDark
-                                                ? const Color(0xFF7F1D1D)
-                                                : const Color(0xFFFEE2E2))
+                                          ? const Color(0xFF7F1D1D)
+                                          : const Color(0xFFFEE2E2))
                                           : (isDark
-                                                ? const Color(0xFF252525)
-                                                : Colors.white);
+                                          ? const Color(0xFF252525)
+                                          : Colors.white);
                                     }),
                                     side: BorderSide(
                                       color: isDark
@@ -419,7 +419,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       context,
                       'Recent orders',
                       'View all',
-                      () => AdminShell.tab.value = 2,
+                          () => AdminShell.tab.value = 2,
                     ),
 
                     AppCard(
@@ -522,7 +522,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       context,
                       'Low-stock alerts',
                       'Inventory',
-                      () => push(context, const AdminInventoryScreen()),
+                          () => push(context, const AdminInventoryScreen()),
                     ),
 
                     if (low.isEmpty)
@@ -586,11 +586,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // ==========================================
 
   Widget _actionChip(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) {
+      BuildContext context, {
+        required IconData icon,
+        required String label,
+        required VoidCallback onPressed,
+      }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ActionChip(
@@ -616,11 +616,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // ==========================================
 
   Widget _section(
-    BuildContext context,
-    String title,
-    String? action,
-    VoidCallback? onPressed,
-  ) {
+      BuildContext context,
+      String title,
+      String? action,
+      VoidCallback? onPressed,
+      ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, left: 2),
       child: Row(

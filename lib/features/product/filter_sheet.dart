@@ -25,9 +25,9 @@ IconData _sortIcon(SortOption option) => switch (option) {
 // ==========================================
 
 Future<ProductFilter?> showFilterSheet(
-  BuildContext context,
-  ProductFilter current,
-) {
+    BuildContext context,
+    ProductFilter current,
+    ) {
   return showModalBottomSheet<ProductFilter>(
     context: context,
     isScrollControlled: true,
@@ -54,7 +54,7 @@ Future<SortOption?> showSortSheet(BuildContext context, SortOption current) {
     enableDrag: true,
     useSafeArea: true,
     showDragHandle: false,
-    backgroundColor: Colors.white,
+    backgroundColor: Theme.of(context).colorScheme.surface,
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -77,7 +77,6 @@ class _SortSheetState extends State<_SortSheet> {
   bool _closing = false;
 
   static const _unselectedIcon = Color(0xFF77777E);
-  static const _unselectedText = Color(0xFF25252A);
   double get _rowHeight {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     return scale <= 1.4 ? 56 : 20 + 26 * scale;
@@ -126,7 +125,7 @@ class _SortSheetState extends State<_SortSheet> {
                       child: Text(
                         'Sort by',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: _unselectedText,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
                         ),
@@ -135,8 +134,10 @@ class _SortSheetState extends State<_SortSheet> {
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF5F5F6),
+                      decoration: BoxDecoration(
+                        color: isDarkCtx(context)
+                            ? AppColors.darkCard
+                            : const Color(0xFFF5F5F6),
                         shape: BoxShape.circle,
                       ),
                       child: IconButton(
@@ -158,12 +159,12 @@ class _SortSheetState extends State<_SortSheet> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFEAEAED),
+                  color: borderColor(context),
                 ),
               ),
               const SizedBox(height: 8),
@@ -196,7 +197,11 @@ class _SortSheetState extends State<_SortSheet> {
             height: _rowHeight,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: selected ? _sortSelectedBackground : Colors.transparent,
+              color: selected
+                  ? (isDarkCtx(context)
+                  ? AppColors.primary.withValues(alpha: 0.18)
+                  : _sortSelectedBackground)
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -209,7 +214,9 @@ class _SortSheetState extends State<_SortSheet> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: selected ? AppColors.primary : _unselectedText,
+                      color: selected
+                          ? AppColors.primary
+                          : Theme.of(context).colorScheme.onSurface,
                       fontSize: 16,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
@@ -231,10 +238,10 @@ class _SortSheetState extends State<_SortSheet> {
                   ),
                   child: selected
                       ? const Icon(
-                          Icons.check_rounded,
-                          size: 15,
-                          color: Colors.white,
-                        )
+                    Icons.check_rounded,
+                    size: 15,
+                    color: Colors.white,
+                  )
                       : null,
                 ),
               ],
@@ -295,9 +302,9 @@ class _FilterSheetState extends State<_FilterSheet> {
     (widget.initial.minPrice ?? 0).clamp(0, priceLimit).toDouble(),
     (widget.initial.maxPrice ?? priceLimit)
         .clamp(
-          (widget.initial.minPrice ?? 0).clamp(0, priceLimit).toDouble(),
-          priceLimit,
-        )
+      (widget.initial.minPrice ?? 0).clamp(0, priceLimit).toDouble(),
+      priceLimit,
+    )
         .toDouble(),
   );
 
@@ -466,8 +473,8 @@ class _FilterSheetState extends State<_FilterSheet> {
             decoration: BoxDecoration(
               color: selected
                   ? (isDarkCtx(context)
-                        ? primaryRed.withValues(alpha: 0.18)
-                        : _sortSelectedBackground)
+                  ? primaryRed.withValues(alpha: 0.18)
+                  : _sortSelectedBackground)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
             ),
@@ -482,7 +489,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: selected ? primaryRed : blackText,
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
@@ -501,10 +508,10 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                   child: selected
                       ? const Icon(
-                          Icons.check_rounded,
-                          size: 15,
-                          color: Colors.white,
-                        )
+                    Icons.check_rounded,
+                    size: 15,
+                    color: Colors.white,
+                  )
                       : null,
                 ),
               ],

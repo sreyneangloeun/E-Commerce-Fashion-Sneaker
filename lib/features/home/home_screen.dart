@@ -40,7 +40,9 @@ class HomeScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: isDarkCtx(context)
+          ? Theme.of(context).scaffoldBackgroundColor
+          : const Color(0xFFF7F7F9),
       body: ResponsiveBody(
         maxWidth: 1200,
         child: SafeArea(
@@ -48,7 +50,6 @@ class HomeScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 30),
             children: [
               Container(
-                color: const Color(0xFFF7F7F9),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,22 +121,22 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       'Discover',
                       style: TextStyle(
                         fontFamily: 'serif',
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF25252A),
+                        color: Theme.of(context).colorScheme.onSurface,
                         height: 1.15,
                       ),
                     ),
-                    const Text(
+                    Text(
                       'Your Best Clothes',
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFF77777E),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.2,
                       ),
                     ),
@@ -363,7 +364,7 @@ class _HorizontalProducts extends StatelessWidget {
     final cardW = (w * 0.44).clamp(150.0, 220.0);
     return SizedBox(
       height:
-          cardW +
+      cardW +
           140 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
@@ -389,25 +390,25 @@ class _HeroCarouselState extends State<_HeroCarousel> {
 
   static final _banners = [
     (
-      MockData.photo(11, w: 1200),
-      'AIR JORDAN',
-      'The icon returns',
-      'Shop Jordan',
-      'Air Jordan',
+    MockData.photo(11, w: 1200),
+    'AIR JORDAN',
+    'The icon returns',
+    'Shop Jordan',
+    'Air Jordan',
     ),
     (
-      MockData.photo(27, w: 1200),
-      'AIR MAX 90',
-      'Up to 20% off',
-      'Shop Nike',
-      'Nike',
+    MockData.photo(27, w: 1200),
+    'AIR MAX 90',
+    'Up to 20% off',
+    'Shop Nike',
+    'Nike',
     ),
     (
-      MockData.photo(25, w: 1200),
-      'NEW BALANCE',
-      'Pastel season is here',
-      'Shop NB',
-      'New Balance',
+    MockData.photo(25, w: 1200),
+    'NEW BALANCE',
+    'Pastel season is here',
+    'Shop NB',
+    'New Balance',
     ),
   ];
 
@@ -561,9 +562,9 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                 decoration: BoxDecoration(
                   color: i == _i
                       ? AppColors.foreground(
-                          AppColors.primary,
-                          Theme.of(context).brightness,
-                        )
+                    AppColors.primary,
+                    Theme.of(context).brightness,
+                  )
                       : Theme.of(context).colorScheme.outline,
                   borderRadius: BorderRadius.circular(8),
                 ),

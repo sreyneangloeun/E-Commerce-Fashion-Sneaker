@@ -64,8 +64,8 @@ class _AdminShellState extends State<AdminShell> {
     final muted = theme.colorScheme.onSurfaceVariant;
 
     final newOrders = context.select<OrderStore, int>(
-      (store) =>
-          store.all.where((order) => order.status == OrderStatus.placed).length,
+          (store) =>
+      store.all.where((order) => order.status == OrderStatus.placed).length,
     );
 
     final wide = MediaQuery.sizeOf(context).width >= 900;
@@ -142,7 +142,7 @@ class _AdminShellState extends State<AdminShell> {
                             ),
                             itemCount: _items.length,
                             separatorBuilder: (_, _) =>
-                                const SizedBox(height: 9),
+                            const SizedBox(height: 9),
                             itemBuilder: (context, itemIndex) {
                               final item = _items[itemIndex];
                               final selected = index == itemIndex;
@@ -150,11 +150,11 @@ class _AdminShellState extends State<AdminShell> {
                               return _DesktopNavItem(
                                 icon: itemIndex == 2
                                     ? CountBadge(
-                                        count: newOrders,
-                                        child: Icon(
-                                          selected ? item.$2 : item.$1,
-                                        ),
-                                      )
+                                  count: newOrders,
+                                  child: Icon(
+                                    selected ? item.$2 : item.$1,
+                                  ),
+                                )
                                     : Icon(selected ? item.$2 : item.$1),
                                 label: trs(item.$3),
                                 selected: selected,
@@ -296,7 +296,12 @@ class AdminMoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthStore>().current!;
+    final user = context.watch<AuthStore>().current;
+
+    // During logout the user is already null while this screen is still
+    // visible for a moment, so show an empty page until Login opens.
+    if (user == null) return const Scaffold();
+
     final unread = context.watch<OrderStore>().unreadFor(user.id);
     final low = context.watch<CatalogStore>().lowStock.length;
 
@@ -341,9 +346,9 @@ class AdminMoreScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              color: foreground,
-                            ),
+                          fontWeight: FontWeight.w900,
+                          color: foreground,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(

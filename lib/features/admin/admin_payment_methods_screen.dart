@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/widgets/tr_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../core/utils/nav.dart';
+import '../../core/theme/app_theme.dart';
 import '../../models/order.dart';
 import '../../services/auth_store.dart';
 import '../../services/settings_store.dart';
@@ -34,118 +35,10 @@ class _AdminPaymentMethodsScreenState extends State<AdminPaymentMethodsScreen> {
   }
 
   Future<void> _edit([PaymentMethodConfiguration? existing]) async {
-    final form = GlobalKey<FormState>();
-    final name = TextEditingController(text: existing?.name);
-    final provider = TextEditingController(text: existing?.provider);
-    final account = TextEditingController(text: existing?.accountInformation);
-    final display = TextEditingController(text: existing?.displayInformation);
-    var method = existing?.method ?? PaymentMethod.values.first;
-    var enabled = existing?.enabled ?? true;
     final result = await showDialog<PaymentMethodConfiguration>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (_, update) => AlertDialog(
-          title: Text(
-            existing == null ? 'Add payment method' : 'Edit payment method',
-          ),
-          content: SizedBox(
-            width: 440,
-            child: SingleChildScrollView(
-              child: Form(
-                key: form,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppTextField(
-                      controller: name,
-                      label: 'Payment name',
-                      validator: (value) =>
-                          (value ?? '').trim().isEmpty ? 'Required' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<PaymentMethod>(
-                      initialValue: method,
-                      decoration: const InputDecoration(
-                        labelText: 'Payment integration',
-                      ),
-                      items: [
-                        for (final type in PaymentMethod.values)
-                          DropdownMenuItem(
-                            value: type,
-                            child: Text(type.label),
-                          ),
-                      ],
-                      onChanged: (value) =>
-                          update(() => method = value ?? method),
-                    ),
-                    const SizedBox(height: 16),
-                    AppTextField(
-                      controller: provider,
-                      label: 'Provider',
-                      validator: (value) =>
-                          (value ?? '').trim().isEmpty ? 'Required' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    AppTextField(
-                      controller: account,
-                      label: 'Public account information',
-                      maxLines: 2,
-                    ),
-                    const SizedBox(height: 16),
-                    AppTextField(
-                      controller: display,
-                      label: 'Checkout instructions',
-                      maxLines: 2,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'These details are shown at checkout. Do not enter passwords or API keys. Gateway processing uses the existing integration.',
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Enabled'),
-                      value: enabled,
-                      onChanged: (value) => update(() => enabled = value),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!form.currentState!.validate()) return;
-                Navigator.pop(
-                  dialogContext,
-                  PaymentMethodConfiguration(
-                    id:
-                        existing?.id ??
-                        'payment-${DateTime.now().microsecondsSinceEpoch}',
-                    name: name.text.trim(),
-                    method: method,
-                    provider: provider.text.trim(),
-                    accountInformation: account.text.trim(),
-                    displayInformation: display.text.trim(),
-                    enabled: enabled,
-                  ),
-                );
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _PaymentMethodDialog(existing: existing),
     );
-    // Wait for the dialog's closing animation before disposing its controllers.
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    for (final controller in [name, provider, account, display]) {
-      controller.dispose();
-    }
     if (result != null && mounted) await _save(result);
   }
 
@@ -179,6 +72,7 @@ class _AdminPaymentMethodsScreenState extends State<AdminPaymentMethodsScreen> {
                 PrimaryButton(
                   'Add payment method',
                   icon: Icons.add_rounded,
+                  accent: true,
                   onPressed: _saving ? null : () => _edit(),
                 ),
                 const SizedBox(height: 12),
@@ -204,7 +98,7 @@ class _AdminPaymentMethodsScreenState extends State<AdminPaymentMethodsScreen> {
                             children: [
                               Icon(
                                 method.method.icon,
-                                color: Theme.of(context).colorScheme.primary,
+                                color: AppColors.primary,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -222,7 +116,7 @@ class _AdminPaymentMethodsScreenState extends State<AdminPaymentMethodsScreen> {
                               ),
                             ],
                           ),
-                          Text('${method.provider} ? ${method.method.label}'),
+                          Text('${method.provider} · ${method.method.label}'),
                           if (method.accountInformation.isNotEmpty)
                             Text(method.accountInformation),
                           if (method.displayInformation.isNotEmpty)
@@ -236,14 +130,16 @@ class _AdminPaymentMethodsScreenState extends State<AdminPaymentMethodsScreen> {
                               method.enabled ? 'Enabled' : 'Disabled',
                             ),
                             value: method.enabled,
+                            activeThumbColor: Colors.white,
+                            activeTrackColor: AppColors.primary,
                             onChanged: _saving
                                 ? null
                                 : (value) => _save(
-                                    PaymentMethodConfiguration.fromJson({
-                                      ...method.toJson(),
-                                      'enabled': value,
-                                    }),
-                                  ),
+                              PaymentMethodConfiguration.fromJson({
+                                ...method.toJson(),
+                                'enabled': value,
+                              }),
+                            ),
                           ),
                         ],
                       ),
@@ -253,6 +149,179 @@ class _AdminPaymentMethodsScreenState extends State<AdminPaymentMethodsScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// The dialog owns its text controllers and disposes them after it has closed.
+class _PaymentMethodDialog extends StatefulWidget {
+  final PaymentMethodConfiguration? existing;
+
+  const _PaymentMethodDialog({this.existing});
+
+  @override
+  State<_PaymentMethodDialog> createState() => _PaymentMethodDialogState();
+}
+
+class _PaymentMethodDialogState extends State<_PaymentMethodDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.existing?.name);
+  late final _provider = TextEditingController(text: widget.existing?.provider);
+  late final _account = TextEditingController(
+    text: widget.existing?.accountInformation,
+  );
+  late final _display = TextEditingController(
+    text: widget.existing?.displayInformation,
+  );
+  late PaymentMethod _method =
+      widget.existing?.method ?? PaymentMethod.values.first;
+  late bool _enabled = widget.existing?.enabled ?? true;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _provider.dispose();
+    _account.dispose();
+    _display.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_form.currentState!.validate()) return;
+
+    Navigator.pop(
+      context,
+      PaymentMethodConfiguration(
+        id:
+        widget.existing?.id ??
+            'payment-${DateTime.now().microsecondsSinceEpoch}',
+        name: _name.text.trim(),
+        method: _method,
+        provider: _provider.text.trim(),
+        accountInformation: _account.text.trim(),
+        displayInformation: _display.text.trim(),
+        enabled: _enabled,
+      ),
+    );
+  }
+
+  String? _required(String? value) =>
+      (value ?? '').trim().isEmpty ? 'Required' : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final surface = isDark ? const Color(0xFF1C212B) : Colors.white;
+    final grey = isDark ? Colors.white54 : const Color(0xFF9CA3AF);
+    final line = isDark ? const Color(0xFF4B5563) : const Color(0xFFD1D5DB);
+
+    OutlineInputBorder outline(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return Theme(
+      data: theme.copyWith(
+        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          filled: true,
+          fillColor: surface,
+          hintStyle: TextStyle(color: grey, fontWeight: FontWeight.w400),
+          border: outline(line),
+          enabledBorder: outline(line),
+          focusedBorder: outline(AppColors.primary, 1.5),
+        ),
+      ),
+      child: AlertDialog(
+        backgroundColor: surface,
+        title: Text(
+          widget.existing == null
+              ? 'Add payment method'
+              : 'Edit payment method',
+        ),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: Form(
+              key: _form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppTextField(
+                    controller: _name,
+                    label: 'Payment name',
+                    hint: 'e.g. ABA Bank Transfer',
+                    validator: _required,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<PaymentMethod>(
+                    initialValue: _method,
+                    isExpanded: true,
+                    dropdownColor: surface,
+                    decoration: const InputDecoration(
+                      labelText: 'Payment integration',
+                    ),
+                    items: [
+                      for (final type in PaymentMethod.values)
+                        DropdownMenuItem(value: type, child: Text(type.label)),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _method = value ?? _method),
+                  ),
+                  const SizedBox(height: 16),
+                  AppTextField(
+                    controller: _provider,
+                    label: 'Provider',
+                    hint: 'e.g. ABA Bank',
+                    validator: _required,
+                  ),
+                  const SizedBox(height: 16),
+                  AppTextField(
+                    controller: _account,
+                    label: 'Public account information',
+                    hint: 'e.g. Account name: My Shop',
+                    maxLines: 2,
+                  ),
+                  const SizedBox(height: 16),
+                  AppTextField(
+                    controller: _display,
+                    label: 'Checkout instructions',
+                    hint: 'e.g. Scan the QR code, then keep your receipt',
+                    maxLines: 2,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'These details are shown at checkout. Do not enter passwords or API keys. Gateway processing uses the existing integration.',
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Enabled'),
+                    value: _enabled,
+                    activeThumbColor: Colors.white,
+                    activeTrackColor: AppColors.primary,
+                    onChanged: (value) => setState(() => _enabled = value),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _submit,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Save'),
+          ),
+        ],
       ),
     );
   }
