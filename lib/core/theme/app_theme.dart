@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'holiday_theme.dart';
+
 abstract final class AppSpacing {
   static const xs = 4.0;
   static const sm = 8.0;
@@ -17,17 +19,23 @@ abstract final class AppRadius {
 class AppColors {
   static const black = Color(0xFF1F2937);
   static const white = Color(0xFFFFFFFF);
-  static const primary = Color(0xFFDC2626);
-  static const primaryHover = Color(0xFFB91C1C);
-  static const secondary = primary;
+  static Color get primary => HolidayTheme.current().accent;
+  static Color get primaryHover {
+    final holiday = HolidayTheme.current();
+    return holiday.isHoliday
+        ? Color.lerp(holiday.accent, Colors.black, 0.18)!
+        : const Color(0xFFB91C1C);
+  }
+
+  static Color get secondary => primary;
   static const background = gray50;
   static const card = white;
   static const textPrimary = black;
   static const textSecondary = gray600;
   static const border = Color(0xFF818B9B);
   static const warningText = Color(0xFF92400E);
-  static const orange = primary; // Compatibility for existing accent consumers.
-  static const orangeSoft = Color(0xFFFEE2E2);
+  static Color get orange => primary;
+  static Color get orangeSoft => HolidayTheme.current().tint;
   static const gray50 = Color(0xFFF8FAFC);
   static const gray100 = Color(0xFFF1F5F9);
   static const gray200 = Color(0xFFE5E7EB);
@@ -44,16 +52,22 @@ class AppColors {
 
   /// Resolve semantic foreground colors for readable text on themed surfaces.
   static Color foreground(Color color, Brightness brightness) {
+    final holiday = HolidayTheme.current();
+    if (color == primary) {
+      if (brightness == Brightness.light) return primaryHover;
+      return holiday.isHoliday
+          ? Color.lerp(color, Colors.white, 0.48)!
+          : const Color(0xFFFCA5A5);
+    }
     if (brightness == Brightness.light) {
       if (color == warning || color == warningText) return warningText;
-      if (color == primary || color == danger) return primaryHover;
+      if (color == danger) return primaryHover;
       return color;
     }
     if (color == gray400 || color == gray600 || color == neutral) {
       return const Color(0xFFCBD5E1);
     }
     if (color == black) return const Color(0xFFF8FAFC);
-    if (color == primary) return const Color(0xFFFCA5A5);
     if (color == success) return const Color(0xFF86EFAC);
     if (color == danger) return const Color(0xFFFCA5A5);
     if (color == warning || color == warningText) {
@@ -66,14 +80,41 @@ class AppColors {
 }
 
 class AppTheme {
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  static ThemeData light([HolidayTheme? holiday]) =>
+      _build(Brightness.light, holiday ?? HolidayTheme.current());
+  static ThemeData dark([HolidayTheme? holiday]) =>
+      _build(Brightness.dark, holiday ?? HolidayTheme.current());
 
-  static ThemeData _build(Brightness b) {
+  static ThemeData _build(Brightness b, HolidayTheme holiday) {
     final dark = b == Brightness.dark;
-    final bg = dark ? AppColors.darkSurface : AppColors.gray50;
+    final baseBg = dark ? AppColors.darkSurface : AppColors.gray50;
     final fg = dark ? AppColors.white : AppColors.black;
-    final card = dark ? AppColors.darkCard : AppColors.white;
+    final baseCard = dark ? AppColors.darkCard : AppColors.white;
+    final bg = holiday.isHoliday
+        ? Color.lerp(
+            baseBg,
+            dark ? holiday.darkTint : holiday.tint,
+            dark ? 0.28 : 0.12,
+          )!
+        : baseBg;
+    final card = holiday.isHoliday
+        ? Color.lerp(
+            baseCard,
+            dark ? holiday.darkTint : holiday.tint,
+            dark ? 0.32 : 0.08,
+          )!
+        : baseCard;
+    final primary = holiday.accent;
+    final primaryHover = holiday.isHoliday
+        ? Color.lerp(primary, Colors.black, 0.18)!
+        : const Color(0xFFB91C1C);
+    final primaryContainer = dark ? holiday.darkTint : holiday.tint;
+    final primaryForeground = holiday.isHoliday
+        ? (dark ? Color.lerp(primary, Colors.white, 0.48)! : primaryHover)
+        : (dark ? const Color(0xFFFCA5A5) : primaryHover);
+    final actionForeground = holiday.isHoliday
+        ? primaryForeground
+        : (dark ? const Color(0xFFFCA5A5) : primary);
     final secondaryText = dark ? const Color(0xFFCBD5E1) : AppColors.gray600;
     final border = dark ? const Color(0xFF64748B) : AppColors.border;
     final disabledText = dark ? const Color(0xFFCBD5E1) : AppColors.gray600;
@@ -81,30 +122,25 @@ class AppTheme {
         ? const Color(0xFF334155)
         : AppColors.gray200;
     final errorColor = dark ? const Color(0xFFFCA5A5) : AppColors.danger;
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: AppColors.orange,
-          brightness: b,
-        ).copyWith(
-          primary: AppColors.orange,
+    final scheme = ColorScheme.fromSeed(seedColor: primary, brightness: b)
+        .copyWith(
+          primary: primary,
           onPrimary: Colors.white,
           surface: card,
           onSurface: fg,
           onSurfaceVariant: secondaryText,
           secondary: AppColors.secondary,
           onSecondary: Colors.white,
-          primaryContainer: dark
-              ? const Color(0xFF491B22)
-              : AppColors.orangeSoft,
-          onPrimaryContainer: dark ? Colors.white : AppColors.primaryHover,
+          primaryContainer: primaryContainer,
+          onPrimaryContainer: dark ? Colors.white : primaryHover,
           outline: border,
           outlineVariant: border,
           error: errorColor,
           onError: dark ? AppColors.darkSurface : Colors.white,
-          errorContainer: dark ? const Color(0xFF4A2026) : AppColors.orangeSoft,
-          onErrorContainer: dark
-              ? const Color(0xFFFCA5A5)
-              : AppColors.primaryHover,
+          errorContainer: dark
+              ? const Color(0xFF4A2026)
+              : const Color(0xFFFEE2E2),
+          onErrorContainer: dark ? const Color(0xFFFCA5A5) : AppColors.danger,
         );
     OutlineInputBorder ob(Color c, [double w = 1]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.control),
@@ -120,9 +156,14 @@ class AppTheme {
       disabledColor: disabledText,
       iconTheme: IconThemeData(color: secondaryText),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: AppColors.primary,
-        selectionColor: AppColors.primary.withValues(alpha: 0.22),
-        selectionHandleColor: AppColors.primary,
+        cursorColor: primary,
+        selectionColor: primary.withValues(alpha: 0.22),
+        selectionHandleColor: primary,
+      ),
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: bg,
+        selectedItemColor: primary,
+        unselectedItemColor: secondaryText,
       ),
       dropdownMenuTheme: DropdownMenuThemeData(
         textStyle: TextStyle(color: fg, fontSize: 14),
@@ -208,14 +249,12 @@ class AppTheme {
         ),
         border: ob(border),
         enabledBorder: ob(border),
-        focusedBorder: ob(AppColors.orange, 1.8),
+        focusedBorder: ob(primary, 1.8),
         errorBorder: ob(errorColor),
         focusedErrorBorder: ob(errorColor, 1.6),
         hintStyle: TextStyle(color: secondaryText),
         labelStyle: TextStyle(color: secondaryText),
-        floatingLabelStyle: TextStyle(
-          color: dark ? const Color(0xFFFCA5A5) : AppColors.primary,
-        ),
+        floatingLabelStyle: TextStyle(color: actionForeground),
         disabledBorder: ob(border),
         errorMaxLines: 3,
         prefixIconColor: secondaryText,
@@ -224,7 +263,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style:
             ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: primary,
               foregroundColor: Colors.white,
               disabledBackgroundColor: disabledBackground,
               disabledForegroundColor: disabledText,
@@ -245,9 +284,9 @@ class AppTheme {
                 }
                 if (states.contains(WidgetState.hovered) ||
                     states.contains(WidgetState.pressed)) {
-                  return dark ? AppColors.primary : AppColors.primaryHover;
+                  return dark ? primary : primaryHover;
                 }
-                return AppColors.primary;
+                return primary;
               }),
             ),
       ),
@@ -265,7 +304,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: dark ? const Color(0xFFFCA5A5) : AppColors.primary,
+          foregroundColor: actionForeground,
           disabledForegroundColor: disabledText,
           minimumSize: const Size(48, 48),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -274,12 +313,12 @@ class AppTheme {
       chipTheme: ChipThemeData(
         color: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) return disabledBackground;
-          return states.contains(WidgetState.selected)
-              ? AppColors.primary
-              : card;
+          return states.contains(WidgetState.selected) ? primary : card;
         }),
-        backgroundColor: dark ? const Color(0xFF30202A) : Colors.white,
-        selectedColor: AppColors.primary,
+        backgroundColor: holiday.isHoliday
+            ? card
+            : (dark ? const Color(0xFF30202A) : Colors.white),
+        selectedColor: primary,
         surfaceTintColor: Colors.transparent,
         checkmarkColor: Colors.white,
         labelStyle: WidgetStateTextStyle.resolveWith(
@@ -295,7 +334,7 @@ class AppTheme {
         side: WidgetStateBorderSide.resolveWith(
           (states) => BorderSide(
             color: states.contains(WidgetState.selected)
-                ? AppColors.primary
+                ? primary
                 : (dark ? const Color(0xFF7890B1) : const Color(0xFF8192AB)),
             width: states.contains(WidgetState.selected) ? 1.6 : 1,
           ),
@@ -319,7 +358,9 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: card,
-        indicatorColor: AppColors.orangeSoft.withValues(alpha: dark ? 0.15 : 1),
+        indicatorColor: holiday.isHoliday
+            ? primaryContainer
+            : holiday.tint.withValues(alpha: dark ? 0.15 : 1),
         indicatorShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -330,7 +371,7 @@ class AppTheme {
           (s) => TextStyle(
             fontSize: 11.5,
             color: s.contains(WidgetState.selected)
-                ? (dark ? const Color(0xFFFCA5A5) : AppColors.primaryHover)
+                ? primaryForeground
                 : secondaryText,
             fontWeight: s.contains(WidgetState.selected)
                 ? FontWeight.w800
@@ -340,20 +381,18 @@ class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(
             color: s.contains(WidgetState.selected)
-                ? (dark ? const Color(0xFFFCA5A5) : AppColors.primaryHover)
+                ? primaryForeground
                 : secondaryText,
           ),
         ),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: card,
-        indicatorColor: dark ? const Color(0xFF491B22) : AppColors.orangeSoft,
-        selectedIconTheme: IconThemeData(
-          color: dark ? const Color(0xFFFCA5A5) : AppColors.primaryHover,
-        ),
+        indicatorColor: primaryContainer,
+        selectedIconTheme: IconThemeData(color: primaryForeground),
         unselectedIconTheme: IconThemeData(color: secondaryText),
         selectedLabelTextStyle: TextStyle(
-          color: dark ? const Color(0xFFFCA5A5) : AppColors.primaryHover,
+          color: primaryForeground,
           fontWeight: FontWeight.w800,
         ),
         unselectedLabelTextStyle: TextStyle(
@@ -383,41 +422,40 @@ class AppTheme {
       ),
       tabBarTheme: TabBarThemeData(
         labelStyle: const TextStyle(fontWeight: FontWeight.w800),
-        labelColor: dark ? const Color(0xFFFCA5A5) : AppColors.primary,
+        labelColor: holiday.isHoliday
+            ? primaryForeground
+            : (dark ? const Color(0xFFFCA5A5) : primary),
         unselectedLabelColor: dark
             ? const Color(0xFFCBD5E1)
             : AppColors.gray600,
-        indicatorColor: AppColors.primary,
+        indicatorColor: primary,
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: border,
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              states.contains(WidgetState.selected) ? AppColors.primary : null,
+          (states) => states.contains(WidgetState.selected) ? primary : null,
         ),
         checkColor: WidgetStateProperty.all(Colors.white),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.primary
+              ? primary
               : AppColors.gray400,
         ),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: AppColors.primary,
-        thumbColor: AppColors.primary,
+        activeTrackColor: primary,
+        thumbColor: primary,
         inactiveTrackColor: border,
-        overlayColor: AppColors.primary.withValues(alpha: 0.12),
-        valueIndicatorColor: AppColors.primary,
+        overlayColor: primary.withValues(alpha: 0.12),
+        valueIndicatorColor: primary,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.all(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? AppColors.orange
-              : AppColors.gray400,
+          (s) => s.contains(WidgetState.selected) ? primary : AppColors.gray400,
         ),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
@@ -442,7 +480,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           disabledBackgroundColor: disabledBackground,
           disabledForegroundColor: disabledText,
-          backgroundColor: AppColors.primary,
+          backgroundColor: primary,
           foregroundColor: Colors.white,
           minimumSize: const Size(48, 52),
           shape: RoundedRectangleBorder(

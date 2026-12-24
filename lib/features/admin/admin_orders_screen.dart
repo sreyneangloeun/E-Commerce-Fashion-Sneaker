@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 
 import '../../core/widgets/tr_text.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/nav.dart';
 import '../../core/widgets/widgets.dart';
@@ -22,8 +22,8 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   String _q = '';
   OrderStatus? _status;
 
-  static const Color _selectedRed = Color(0xFFB91C1C);
-  static const Color _selectedBorder = Color(0xFF991B1B);
+  Color get _selectedRed => AppColors.primary;
+  Color get _selectedBorder => AppColors.primaryHover;
 
   Widget _buildFilterChip({
     required BuildContext context,
@@ -49,19 +49,13 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
         ),
         selected: selected,
         onSelected: (_) => onTap(),
-        backgroundColor: isDark
-            ? const Color(0xFF292929)
-            : Colors.white,
+        backgroundColor: isDark ? const Color(0xFF292929) : Colors.white,
         selectedColor: _selectedRed,
         side: BorderSide(
-          color: selected
-              ? _selectedBorder
-              : const Color(0xFF64748B),
+          color: selected ? _selectedBorder : const Color(0xFF64748B),
           width: selected ? 1.4 : 1,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         showCheckmark: false,
       ),
     );
@@ -77,8 +71,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     final list = store.all.where((o) {
       if (_status != null && o.status != _status) return false;
 
-      return q.isEmpty ||
-          '${o.id} ${o.customerName}'.toLowerCase().contains(q);
+      return q.isEmpty || '${o.id} ${o.customerName}'.toLowerCase().contains(q);
     }).toList();
 
     return Scaffold(
@@ -102,22 +95,18 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                   color: isDark ? Colors.white : Colors.black,
                   fontWeight: FontWeight.w500,
                 ),
-                cursorColor: const Color(0xFFB91C1C),
+                cursorColor: AppColors.primaryHover,
                 decoration: InputDecoration(
                   hintText: trs('Search order ID or customer'),
                   hintStyle: TextStyle(
-                    color: isDark
-                        ? Colors.white60
-                        : Colors.black54,
+                    color: isDark ? Colors.white60 : Colors.black54,
                   ),
                   prefixIcon: Icon(
                     Icons.search_rounded,
                     color: isDark ? Colors.white70 : Colors.black87,
                   ),
                   filled: true,
-                  fillColor: isDark
-                      ? const Color(0xFF292929)
-                      : Colors.white,
+                  fillColor: isDark ? const Color(0xFF292929) : Colors.white,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide(
@@ -136,8 +125,8 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: Color(0xFFB91C1C),
+                    borderSide: BorderSide(
+                      color: AppColors.primaryHover,
                       width: 1.6,
                     ),
                   ),
@@ -148,12 +137,10 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             // ==========================================
             // STATUS FILTERS
             // ==========================================
-
             SizedBox(
-              height: 56 *
-                  MediaQuery.textScalerOf(context)
-                      .scale(1)
-                      .clamp(1.0, 2.0),
+              height:
+                  56 *
+                  MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -171,7 +158,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                     _buildFilterChip(
                       context: context,
                       label:
-                      '${s.label} (${store.all.where((o) => o.status == s).length})',
+                          '${s.label} (${store.all.where((o) => o.status == s).length})',
                       selected: _status == s,
                       onTap: () {
                         setState(() {
@@ -186,103 +173,89 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             // ==========================================
             // ORDER LIST
             // ==========================================
-
             Expanded(
               child: list.isEmpty
                   ? const EmptyState(
-                icon: Icons.receipt_long_outlined,
-                title: 'No orders',
-                message: 'Nothing matches your filters.',
-              )
+                      icon: Icons.receipt_long_outlined,
+                      title: 'No orders',
+                      message: 'Nothing matches your filters.',
+                    )
                   : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  12,
-                  20,
-                  30,
-                ),
-                itemCount: list.length,
-                separatorBuilder: (_, _) =>
-                const SizedBox(height: 10),
-                itemBuilder: (_, i) {
-                  final o = list[i];
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+                      itemCount: list.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) {
+                        final o = list[i];
 
-                  return AppCard(
-                    onTap: () => push(
-                      context,
-                      AdminOrderDetailScreen(orderId: o.id),
+                        return AppCard(
+                          onTap: () => push(
+                            context,
+                            AdminOrderDetailScreen(orderId: o.id),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // ORDER ID AND STATUS
+
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      o.id,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                  StatusChip(o.status.label, o.status.color),
+                                ],
+                              ),
+
+                              const SizedBox(height: 4),
+
+                              // CUSTOMER AND DATE
+                              Text(
+                                '${o.customerName} · ${dateTime(o.createdAt)}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              // PAYMENT AND TOTAL
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: StatusChip(
+                                      o.paymentStatus.label,
+                                      o.paymentStatus.color,
+                                    ),
+                                  ),
+
+                                  const SizedBox(width: 8),
+
+                                  Text(
+                                    '${o.itemCount} item(s)',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+
+                                  const Spacer(),
+
+                                  Text(
+                                    money(o.total),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // ORDER ID AND STATUS
-
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                o.id,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                            StatusChip(
-                              o.status.label,
-                              o.status.color,
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 4),
-
-                        // CUSTOMER AND DATE
-
-                        Text(
-                          '${o.customerName} · ${dateTime(o.createdAt)}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall,
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        // PAYMENT AND TOTAL
-
-                        Row(
-                          children: [
-                            Flexible(
-                              child: StatusChip(
-                                o.paymentStatus.label,
-                                o.paymentStatus.color,
-                              ),
-                            ),
-
-                            const SizedBox(width: 8),
-
-                            Text(
-                              '${o.itemCount} item(s)',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall,
-                            ),
-
-                            const Spacer(),
-
-                            Text(
-                              money(o.total),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
             ),
           ],
         ),

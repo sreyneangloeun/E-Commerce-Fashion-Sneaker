@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/widgets/tr_text.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/holiday_theme.dart';
 import '../../core/branding.dart';
 import '../../core/utils/nav.dart';
 import '../../core/widgets/widgets.dart';
@@ -27,18 +28,22 @@ class _ShopScreenState extends State<ShopScreen> {
   @override
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogStore>();
+    final holiday = HolidayTheme.current();
+    final colors = Theme.of(context).colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final heroHeight =
         (wide ? 250.0 : 210.0) *
-            MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
     final user = context.watch<AuthStore>().current;
     final unread = user == null
         ? 0
         : context.watch<OrderStore>().unreadFor(user.id);
-    final background = isDarkCtx(context)
+    final background = holiday.isHoliday
         ? Theme.of(context).scaffoldBackgroundColor
-        : const Color(0xFFF7F7F9);
-    final titleColor = Theme.of(context).colorScheme.onSurface;
+        : (isDarkCtx(context)
+              ? Theme.of(context).scaffoldBackgroundColor
+              : const Color(0xFFF7F7F9));
+    final titleColor = colors.onSurface;
 
     return Scaffold(
       backgroundColor: background,
@@ -57,7 +62,7 @@ class _ShopScreenState extends State<ShopScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: holiday.isHoliday ? colors.surface : Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
@@ -72,47 +77,52 @@ class _ShopScreenState extends State<ShopScreen> {
             const SizedBox(width: 10),
             // No custom style: uses the app's standard page title style.
             const Flexible(
-              child: Text(
-                'Shop',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text('Shop', maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ],
         ),
         actions: [
           _headerActionButton(
+            context: context,
             tooltip: 'Search',
             onPressed: () => push(context, const SearchScreen()),
-            icon: const Icon(
+            icon: Icon(
               Icons.search_rounded,
               size: 25,
-              color: Color(0xFF25252A),
+              color: holiday.isHoliday
+                  ? colors.onSurface
+                  : const Color(0xFF25252A),
             ),
           ),
           const SizedBox(width: 8),
           _headerActionButton(
+            context: context,
             tooltip: 'Notifications',
             onPressed: () => push(context, const NotificationsScreen()),
             icon: CountBadge(
               count: unread,
-              child: const Icon(
+              child: Icon(
                 Icons.notifications_none_rounded,
                 size: 25,
-                color: Color(0xFF25252A),
+                color: holiday.isHoliday
+                    ? colors.onSurface
+                    : const Color(0xFF25252A),
               ),
             ),
           ),
           const SizedBox(width: 8),
           _headerActionButton(
+            context: context,
             tooltip: 'Cart',
             onPressed: () => CustomerShell.goTo(context, 3),
             icon: CountBadge(
               count: context.watch<CartStore>().count,
-              child: const Icon(
+              child: Icon(
                 Icons.shopping_bag_outlined,
                 size: 25,
-                color: Color(0xFF25252A),
+                color: holiday.isHoliday
+                    ? colors.onSurface
+                    : const Color(0xFF25252A),
               ),
             ),
           ),
@@ -222,7 +232,7 @@ class _ShopScreenState extends State<ShopScreen> {
                     return InkWell(
                       borderRadius: BorderRadius.circular(16),
                       onTap: () => setState(
-                            () => _filter = ProductFilter(
+                        () => _filter = ProductFilter(
                           categoryId: category?.id,
                           query: _filter.query,
                           brands: _filter.brands,
@@ -245,9 +255,7 @@ class _ShopScreenState extends State<ShopScreen> {
                               padding: const EdgeInsets.all(3),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? (isDarkCtx(context)
-                                    ? const Color(0xFF491B22)
-                                    : AppColors.orangeSoft)
+                                    ? colors.primaryContainer
                                     : cardColor(context),
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
@@ -258,14 +266,14 @@ class _ShopScreenState extends State<ShopScreen> {
                                 ),
                               ),
                               child: category == null
-                                  ? const Icon(
-                                Icons.grid_view_rounded,
-                                color: AppColors.primary,
-                              )
+                                  ? Icon(
+                                      Icons.grid_view_rounded,
+                                      color: AppColors.primary,
+                                    )
                                   : AppImage(
-                                category.image,
-                                radius: BorderRadius.circular(15),
-                              ),
+                                      category.image,
+                                      radius: BorderRadius.circular(15),
+                                    ),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -279,9 +287,9 @@ class _ShopScreenState extends State<ShopScreen> {
                                     : FontWeight.w500,
                                 color: selected
                                     ? AppColors.foreground(
-                                  AppColors.primary,
-                                  Theme.of(context).brightness,
-                                )
+                                        AppColors.primary,
+                                        Theme.of(context).brightness,
+                                      )
                                     : null,
                               ),
                             ),
@@ -307,6 +315,7 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   Widget _headerActionButton({
+    required BuildContext context,
     required String tooltip,
     required VoidCallback onPressed,
     required Widget icon,
@@ -315,7 +324,7 @@ class _ShopScreenState extends State<ShopScreen> {
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(

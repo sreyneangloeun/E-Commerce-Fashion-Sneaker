@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 
+typedef _HolidayWindow = ({
+  int startMonth,
+  int startDay,
+  int endMonth,
+  int endDay,
+  HolidayTheme holiday,
+});
+
 /// One holiday look: greeting, colors and decorations.
 class HolidayTheme {
   final String? title;
@@ -24,7 +32,11 @@ class HolidayTheme {
   /// 'water' or 'normal'. Keep null to follow the date.
   static const String? testHoliday = null;
 
-  static const _normal = HolidayTheme._();
+  static const _normal = HolidayTheme._(
+    accent: Color(0xFFDC2626),
+    tint: Color(0xFFFEE2E2),
+    darkTint: Color(0xFF491B22),
+  );
 
   static const _christmas = HolidayTheme._(
     title: 'Merry Christmas',
@@ -91,6 +103,56 @@ class HolidayTheme {
     ],
   );
 
+  // Update these date windows annually from the published holiday calendar.
+  static const Map<int, List<_HolidayWindow>> _movableWindows = {
+    2026: [
+      (
+        startMonth: 2,
+        startDay: 15,
+        endMonth: 2,
+        endDay: 19,
+        holiday: _chineseNewYear,
+      ),
+      (
+        startMonth: 10,
+        startDay: 10,
+        endMonth: 10,
+        endDay: 12,
+        holiday: _pchumBen,
+      ),
+      (
+        startMonth: 11,
+        startDay: 24,
+        endMonth: 11,
+        endDay: 26,
+        holiday: _waterFestival,
+      ),
+    ],
+    2027: [
+      (
+        startMonth: 2,
+        startDay: 1,
+        endMonth: 2,
+        endDay: 8,
+        holiday: _chineseNewYear,
+      ),
+      (
+        startMonth: 9,
+        startDay: 22,
+        endMonth: 10,
+        endDay: 1,
+        holiday: _pchumBen,
+      ),
+      (
+        startMonth: 11,
+        startDay: 7,
+        endMonth: 11,
+        endDay: 14,
+        holiday: _waterFestival,
+      ),
+    ],
+  };
+
   static HolidayTheme current([DateTime? date]) {
     switch (testHoliday) {
       case 'christmas':
@@ -110,23 +172,17 @@ class HolidayTheme {
     final now = date ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    bool between(DateTime start, DateTime end) =>
-        !today.isBefore(start) && !today.isAfter(end);
-
     if (today.month == 12) return _christmas;
-
-    // These holidays move each year. Update the dates once a year.
-    if (between(DateTime(2027, 2, 1), DateTime(2027, 2, 8))) {
-      return _chineseNewYear;
-    }
-    if (between(DateTime(2027, 4, 7), DateTime(2027, 4, 16))) {
+    if (today.month == 4 && today.day >= 13 && today.day <= 16) {
       return _khmerNewYear;
     }
-    if (between(DateTime(2027, 9, 22), DateTime(2027, 10, 1))) {
-      return _pchumBen;
-    }
-    if (between(DateTime(2027, 11, 7), DateTime(2027, 11, 14))) {
-      return _waterFestival;
+
+    for (final window in _movableWindows[today.year] ?? const []) {
+      final start = DateTime(today.year, window.startMonth, window.startDay);
+      final end = DateTime(today.year, window.endMonth, window.endDay);
+      if (!today.isBefore(start) && !today.isAfter(end)) {
+        return window.holiday;
+      }
     }
 
     return _normal;

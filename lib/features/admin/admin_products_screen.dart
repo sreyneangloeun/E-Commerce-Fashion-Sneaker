@@ -24,8 +24,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
   String? _cat;
   String _status = 'all';
 
-  static const Color _selectedRed = Color(0xFFB91C1C);
-  static const Color _selectedBorder = Color(0xFF991B1B);
+  Color get _selectedRed => AppColors.primary;
+  Color get _selectedBorder => AppColors.primaryHover;
 
   Widget _buildFilterChip({
     required BuildContext context,
@@ -178,7 +178,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
+                    borderSide: BorderSide(
                       color: AppColors.primary,
                       width: 1.6,
                     ),
@@ -316,8 +316,7 @@ class _ProductRow extends StatelessWidget {
                           : AppColors.success,
                     ),
 
-                    if (p.featured)
-                      const StatusChip('Featured', AppColors.orange),
+                    if (p.featured) StatusChip('Featured', AppColors.orange),
 
                     if (!p.active)
                       const StatusChip('Inactive', AppColors.gray600),

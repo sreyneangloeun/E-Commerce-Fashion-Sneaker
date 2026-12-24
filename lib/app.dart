@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/branding.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/holiday_theme.dart';
 import 'features/auth/splash_screen.dart';
 import 'services/auth_store.dart';
 import 'services/cart_store.dart';
@@ -33,21 +34,24 @@ class SoleApp extends StatelessWidget {
         ),
       ],
       child: Consumer<SettingsStore>(
-        builder: (_, s, _) => MaterialApp(
-          title: Brand.fullName,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: s.themeMode,
-          locale: Locale(s.language),
-          supportedLocales: const [Locale('en'), Locale('km')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          home: const SplashScreen(),
-        ),
+        builder: (_, s, _) {
+          final holiday = HolidayTheme.current();
+          return MaterialApp(
+            title: Brand.fullName,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(holiday),
+            darkTheme: AppTheme.dark(holiday),
+            themeMode: s.themeMode,
+            locale: Locale(s.language),
+            supportedLocales: const [Locale('en'), Locale('km')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: const SplashScreen(),
+          );
+        },
       ),
     );
   }

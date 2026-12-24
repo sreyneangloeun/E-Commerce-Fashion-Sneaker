@@ -81,9 +81,10 @@ class OrderTimeline extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: i <= cur
-                              ? (isDarkCtx(context)
-                                    ? const Color(0xFFFCA5A5)
-                                    : AppColors.primaryHover)
+                              ? AppColors.foreground(
+                                  AppColors.primary,
+                                  Theme.of(context).brightness,
+                                )
                               : borderColor(context),
                           width: 2,
                         ),

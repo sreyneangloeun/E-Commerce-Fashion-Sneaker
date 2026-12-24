@@ -10,8 +10,7 @@ import '../theme/app_theme.dart';
 import '../utils/format.dart';
 
 bool isDarkCtx(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
-Color cardColor(BuildContext c) =>
-    isDarkCtx(c) ? AppColors.darkCard : AppColors.white;
+Color cardColor(BuildContext c) => Theme.of(c).colorScheme.surface;
 Color borderColor(BuildContext c) => Theme.of(c).colorScheme.outline;
 
 /// Centers content without losing the available height for scroll views.
@@ -466,9 +465,7 @@ class EmptyState extends StatelessWidget {
             width: 92,
             height: 92,
             decoration: BoxDecoration(
-              color: isDarkCtx(context)
-                  ? const Color(0xFF491B22)
-                  : AppColors.orangeSoft,
+              color: Theme.of(context).colorScheme.primaryContainer,
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -536,19 +533,14 @@ class StatusChip extends StatelessWidget {
 
 class Pill extends StatelessWidget {
   final String text;
-  final Color bg;
+  final Color? bg;
   final Color fg;
-  const Pill(
-    this.text, {
-    super.key,
-    this.bg = AppColors.orange,
-    this.fg = Colors.white,
-  });
+  const Pill(this.text, {super.key, this.bg, this.fg = Colors.white});
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
-      color: bg,
+      color: bg ?? AppColors.orange,
       borderRadius: BorderRadius.circular(6),
     ),
     child: Text(
@@ -647,9 +639,7 @@ class ChoiceTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
           color: selected
-              ? (isDarkCtx(context)
-                    ? const Color(0xFF491B22)
-                    : AppColors.orangeSoft)
+              ? Theme.of(context).colorScheme.primaryContainer
               : cardColor(context),
           borderRadius: BorderRadius.circular(AppRadius.control),
           border: Border.all(
@@ -804,7 +794,7 @@ class AvatarCircle extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.primary,
         shape: BoxShape.circle,
       ),

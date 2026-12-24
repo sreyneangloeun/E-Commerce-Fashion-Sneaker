@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:e_commerce/core/theme/app_theme.dart';
+import 'package:e_commerce/core/theme/holiday_theme.dart';
 import 'package:e_commerce/features/admin/admin_categories_screen.dart';
 import 'package:e_commerce/features/admin/admin_coupons_screen.dart';
 import 'package:e_commerce/features/admin/admin_customers_screen.dart';
@@ -96,6 +97,43 @@ void main() {
         await loader.load();
       }
     }
+  });
+
+  test('holiday calendar selects themed holidays and normal dates', () {
+    expect(HolidayTheme.current(DateTime(2026, 1, 1)).isHoliday, isFalse);
+    expect(
+      HolidayTheme.current(DateTime(2026, 2, 17)).title,
+      'Happy Chinese New Year',
+    );
+    expect(
+      HolidayTheme.current(DateTime(2026, 4, 14)).title,
+      'Happy Khmer New Year',
+    );
+    expect(
+      HolidayTheme.current(DateTime(2026, 10, 11)).title,
+      'Happy Pchum Ben',
+    );
+    expect(
+      HolidayTheme.current(DateTime(2026, 11, 25)).title,
+      'Happy Water Festival',
+    );
+    expect(
+      HolidayTheme.current(DateTime(2026, 12, 24)).title,
+      'Merry Christmas',
+    );
+  });
+
+  test('holiday palettes tint both themes without changing normal palette', () {
+    final holiday = HolidayTheme.current(DateTime(2026, 4, 14));
+    final normal = HolidayTheme.current(DateTime(2026, 1, 1));
+
+    expect(AppTheme.light(holiday).colorScheme.primary, holiday.accent);
+    expect(
+      AppTheme.dark(holiday).colorScheme.primaryContainer,
+      holiday.darkTint,
+    );
+    expect(AppTheme.light(normal).scaffoldBackgroundColor, AppColors.gray50);
+    expect(AppTheme.light(normal).colorScheme.primary, const Color(0xFFDC2626));
   });
 
   test('foreground tokens meet AA on their intended surfaces', () {

@@ -123,7 +123,7 @@ class AdminProductDetailScreen extends StatelessWidget {
                   p.active ? 'Active' : 'Inactive',
                   p.active ? AppColors.success : AppColors.gray600,
                 ),
-                if (p.featured) const StatusChip('Featured', AppColors.orange),
+                if (p.featured) StatusChip('Featured', AppColors.orange),
                 if (p.isNew) const StatusChip('New arrival', AppColors.info),
                 if (p.onSale)
                   StatusChip('-${p.discountPercent}% sale', AppColors.danger),

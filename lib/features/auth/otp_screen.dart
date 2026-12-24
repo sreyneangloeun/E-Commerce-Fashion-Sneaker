@@ -133,9 +133,7 @@ class _OtpScreenState extends State<OtpScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDarkCtx(context)
-                        ? const Color(0xFF491B22)
-                        : AppColors.orangeSoft,
+                    color: Theme.of(context).colorScheme.primaryContainer,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(

@@ -30,7 +30,7 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   int _days = 7;
 
-  static const Color _red = Color(0xFFB91C1C);
+  Color get _red => AppColors.primary;
   static const Color _teal = Color(0xFF0F766E);
   static const Color _purple = Color(0xFF6D28D9);
 
@@ -57,12 +57,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     // ==========================================
 
     Widget stat(
-        IconData icon,
-        String label,
-        String value,
-        String detail, {
-          Color color = AppColors.primary,
-        }) {
+      IconData icon,
+      String label,
+      String value,
+      String detail, {
+      Color? color,
+    }) {
+      final statColor = color ?? _red;
       return AppCard(
         onTap: switch (label) {
           'Revenue' => () => push(context, const AdminReportsScreen()),
@@ -79,10 +80,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.13),
+                    color: statColor.withValues(alpha: 0.13),
                     borderRadius: BorderRadius.circular(15),
                   ),
-                  child: Icon(icon, color: color, size: 24),
+                  child: Icon(icon, color: statColor, size: 24),
                 ),
                 const Spacer(),
                 Icon(Icons.arrow_outward_rounded, size: 18, color: muted),
@@ -124,9 +125,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : AppColors.gray50,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         toolbarHeight: 64,
         title: const Row(
@@ -181,7 +180,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           colors: [AppColors.primary, AppColors.primaryHover],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -374,17 +373,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                         ? const Color(0xFF7F1D1D)
                                         : const Color(0xFFFEE2E2),
                                     color: WidgetStateProperty.resolveWith((
-                                        states,
-                                        ) {
+                                      states,
+                                    ) {
                                       return states.contains(
-                                        WidgetState.selected,
-                                      )
+                                            WidgetState.selected,
+                                          )
                                           ? (isDark
-                                          ? const Color(0xFF7F1D1D)
-                                          : const Color(0xFFFEE2E2))
+                                                ? const Color(0xFF7F1D1D)
+                                                : const Color(0xFFFEE2E2))
                                           : (isDark
-                                          ? const Color(0xFF252525)
-                                          : Colors.white);
+                                                ? const Color(0xFF252525)
+                                                : Colors.white);
                                     }),
                                     side: BorderSide(
                                       color: isDark
@@ -419,7 +418,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       context,
                       'Recent orders',
                       'View all',
-                          () => AdminShell.tab.value = 2,
+                      () => AdminShell.tab.value = 2,
                     ),
 
                     AppCard(
@@ -522,7 +521,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       context,
                       'Low-stock alerts',
                       'Inventory',
-                          () => push(context, const AdminInventoryScreen()),
+                      () => push(context, const AdminInventoryScreen()),
                     ),
 
                     if (low.isEmpty)
@@ -586,11 +585,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // ==========================================
 
   Widget _actionChip(
-      BuildContext context, {
-        required IconData icon,
-        required String label,
-        required VoidCallback onPressed,
-      }) {
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ActionChip(
@@ -616,11 +615,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // ==========================================
 
   Widget _section(
-      BuildContext context,
-      String title,
-      String? action,
-      VoidCallback? onPressed,
-      ) {
+    BuildContext context,
+    String title,
+    String? action,
+    VoidCallback? onPressed,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, left: 2),
       child: Row(

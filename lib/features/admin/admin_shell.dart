@@ -39,7 +39,7 @@ class AdminShell extends StatefulWidget {
 }
 
 class _AdminShellState extends State<AdminShell> {
-  static const Color _primary = Color(0xFFB91C1C);
+  Color get _primary => AppColors.primary;
 
   static const _items = <(IconData, IconData, String)>[
     (Icons.dashboard_outlined, Icons.dashboard_rounded, 'Dashboard'),
@@ -64,8 +64,8 @@ class _AdminShellState extends State<AdminShell> {
     final muted = theme.colorScheme.onSurfaceVariant;
 
     final newOrders = context.select<OrderStore, int>(
-          (store) =>
-      store.all.where((order) => order.status == OrderStatus.placed).length,
+      (store) =>
+          store.all.where((order) => order.status == OrderStatus.placed).length,
     );
 
     final wide = MediaQuery.sizeOf(context).width >= 900;
@@ -142,7 +142,7 @@ class _AdminShellState extends State<AdminShell> {
                             ),
                             itemCount: _items.length,
                             separatorBuilder: (_, _) =>
-                            const SizedBox(height: 9),
+                                const SizedBox(height: 9),
                             itemBuilder: (context, itemIndex) {
                               final item = _items[itemIndex];
                               final selected = index == itemIndex;
@@ -150,11 +150,11 @@ class _AdminShellState extends State<AdminShell> {
                               return _DesktopNavItem(
                                 icon: itemIndex == 2
                                     ? CountBadge(
-                                  count: newOrders,
-                                  child: Icon(
-                                    selected ? item.$2 : item.$1,
-                                  ),
-                                )
+                                        count: newOrders,
+                                        child: Icon(
+                                          selected ? item.$2 : item.$1,
+                                        ),
+                                      )
                                     : Icon(selected ? item.$2 : item.$1),
                                 label: trs(item.$3),
                                 selected: selected,
@@ -251,10 +251,10 @@ class _DesktopNavItem extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFB91C1C) : Colors.transparent,
+            color: selected ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
             border: selected
-                ? Border.all(color: const Color(0xFF991B1B), width: 1)
+                ? Border.all(color: AppColors.primaryHover, width: 1)
                 : null,
           ),
           child: Column(
@@ -324,10 +324,7 @@ class AdminMoreScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFB91C1C),
-                      width: 2,
-                    ),
+                    border: Border.all(color: AppColors.primary, width: 2),
                   ),
                   child: AvatarCircle(
                     user.initials,
@@ -346,9 +343,9 @@ class AdminMoreScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          color: foreground,
-                        ),
+                              fontWeight: FontWeight.w900,
+                              color: foreground,
+                            ),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -358,7 +355,7 @@ class AdminMoreScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 7),
-                      const StatusChip('Admin', AppColors.orange),
+                      StatusChip('Admin', AppColors.orange),
                     ],
                   ),
                 ),

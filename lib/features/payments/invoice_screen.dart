@@ -5,6 +5,7 @@ import 'package:printing/printing.dart';
 
 import '../../core/branding.dart';
 import '../../core/config.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/nav.dart';
 import '../../core/widgets/tr_text.dart';
 import '../../core/widgets/widgets.dart';
@@ -259,10 +260,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                   width: 52,
                   height: 52,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Icon(
+                  errorBuilder: (_, _, _) => Icon(
                     Icons.storefront_rounded,
                     size: 44,
-                    color: Color(0xFFB91C1C),
+                    color: AppColors.primaryHover,
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -444,7 +445,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                     : const Icon(Icons.print_rounded),
                 label: Text(_printing ? 'Opening...' : 'Print'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFB91C1C),
+                  backgroundColor: AppColors.primaryHover,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(

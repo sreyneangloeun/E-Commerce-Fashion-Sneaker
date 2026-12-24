@@ -91,12 +91,12 @@ class _LoginScreenState extends State<LoginScreen> {
             content: const SingleChildScrollView(
               child: Text(
                 'The Google integration is built in, but this build has no Google client ID.\n\n'
-                    '1. Google Cloud Console → APIs & Services → Credentials.\n'
-                    '2. Create an Android OAuth client using your package name and SHA-1.\n'
-                    '3. Create a Web application OAuth client.\n'
-                    '4. Rebuild with:\n'
-                    '--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>\n\n'
-                    'See GOOGLE_SIGNIN_SETUP.md.',
+                '1. Google Cloud Console → APIs & Services → Credentials.\n'
+                '2. Create an Android OAuth client using your package name and SHA-1.\n'
+                '3. Create a Web application OAuth client.\n'
+                '4. Rebuild with:\n'
+                '--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>\n\n'
+                'See GOOGLE_SIGNIN_SETUP.md.',
               ),
             ),
             actions: [
@@ -182,13 +182,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // One decoration placed in the header. It never blocks taps.
   Widget _ornament(
-      IconData icon,
-      Color color,
-      double size, {
-        double? left,
-        double? right,
-        required double top,
-      }) {
+    IconData icon,
+    Color color,
+    double size, {
+    double? left,
+    double? right,
+    required double top,
+  }) {
     return Positioned(
       left: left,
       right: right,
@@ -237,7 +237,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Image.asset(
                   'assets/brand/E-Commerce Fashion Sneaker logo.png',
                   fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => const Icon(
+                  errorBuilder: (context, error, stackTrace) => Icon(
                     Icons.shopping_bag_outlined,
                     size: 34,
                     color: AppColors.primary,
@@ -324,9 +324,7 @@ class _LoginScreenState extends State<LoginScreen> {
       // Status bar icons that stay readable on the soft red background.
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: isDark
-            ? theme.scaffoldBackgroundColor
-            : Colors.white,
+        backgroundColor: isDark ? theme.scaffoldBackgroundColor : Colors.white,
         body: Container(
           width: double.infinity,
           height: double.infinity,
@@ -474,20 +472,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                     onPressed: _googleLoading ? null : _google,
                                     icon: _googleLoading
                                         ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
                                         : const Text(
-                                      'G',
-                                      style: TextStyle(
-                                        color: Color(0xFF4285F4),
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
+                                            'G',
+                                            style: TextStyle(
+                                              color: Color(0xFF4285F4),
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
                                   ),
                                   const SizedBox(width: 18),
                                   _socialButton(
@@ -540,7 +538,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                 children: [
                                   Text(
                                     'Demo:',
-                                    style: TextStyle(color: muted, fontSize: 12),
+                                    style: TextStyle(
+                                      color: muted,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                   _demoLink(
                                     'Customer',

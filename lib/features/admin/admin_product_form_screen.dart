@@ -852,9 +852,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
       Theme.of(context).brightness,
     );
 
-    final background = isDarkCtx(context)
-        ? const Color(0xFF491B22)
-        : AppColors.orangeSoft;
+    final background = Theme.of(context).colorScheme.primaryContainer;
 
     return GestureDetector(
       onTap: f,
