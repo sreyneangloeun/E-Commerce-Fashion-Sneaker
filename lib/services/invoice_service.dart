@@ -15,12 +15,20 @@ import '../models/user.dart';
 
 enum InvoiceKind { paid, pending, refunded }
 
+enum ReceiptPaperSize { roll80, a4 }
+
 class InvoiceDoc {
   final Uint8List bytes;
   final String fileName;
   final InvoiceKind kind;
+  final PdfPageFormat pageFormat;
 
-  const InvoiceDoc(this.bytes, this.fileName, this.kind);
+  const InvoiceDoc(
+    this.bytes,
+    this.fileName,
+    this.kind, {
+    this.pageFormat = PdfPageFormat.a4,
+  });
 }
 
 class InvoiceService {
@@ -65,22 +73,21 @@ class InvoiceService {
   }
 
   static Future<pw.ThemeData> _theme() async {
-    try {
-      final regular = await PdfGoogleFonts.notoSansRegular();
-      final bold = await PdfGoogleFonts.notoSansBold();
-      final khmer = await PdfGoogleFonts.notoSansKhmerRegular();
+    final regular = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
+    );
+    final bold = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'),
+    );
+    final khmer = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSansKhmer-Regular.ttf'),
+    );
 
-      return pw.ThemeData.withFont(
-        base: regular,
-        bold: bold,
-        fontFallback: [khmer],
-      );
-    } catch (_) {
-      return pw.ThemeData.withFont(
-        base: pw.Font.helvetica(),
-        bold: pw.Font.helveticaBold(),
-      );
-    }
+    return pw.ThemeData.withFont(
+      base: regular,
+      bold: bold,
+      fontFallback: [khmer],
+    );
   }
 
   static PdfColor _statusColor(InvoiceKind kind) => switch (kind) {
@@ -140,6 +147,7 @@ class InvoiceService {
     String storeName = AppConfig.storeName,
     String storeEmail = AppConfig.storeEmail,
     bool shortReceipt = false,
+    ReceiptPaperSize receiptPaperSize = ReceiptPaperSize.roll80,
   }) async {
     final kind = kindFor(o);
     if (kind == null) return null;
@@ -147,7 +155,7 @@ class InvoiceService {
     final theme = await _theme();
 
     if (shortReceipt) {
-      return _buildReceipt(o, customer, kind, theme, storeName, storeEmail);
+      return _buildReceipt(o, kind, theme, storeName, receiptPaperSize);
     }
 
     final logo = await _logo();
@@ -804,7 +812,7 @@ class InvoiceService {
         ? 'Payment-pending-${o.id}.pdf'
         : '${o.invoiceNo ?? o.id}.pdf';
 
-    return InvoiceDoc(bytes, fileName, kind);
+    return InvoiceDoc(bytes, fileName, kind, pageFormat: PdfPageFormat.a4);
   }
 
   // ------------------------------------------------------------
@@ -813,33 +821,39 @@ class InvoiceService {
 
   static Future<InvoiceDoc> _buildReceipt(
     Order o,
-    AppUser? customer,
     InvoiceKind kind,
     pw.ThemeData theme,
     String storeName,
-    String storeEmail,
+    ReceiptPaperSize paperSize,
   ) async {
     final logo = await _logo();
-    final paid = kind == InvoiceKind.paid;
     final number = o.invoiceNo ?? o.id;
 
     final doc = pw.Document(title: '$storeName - $number', author: storeName);
 
-    final width = 80 * PdfPageFormat.mm;
-    final receiptItems = _consolidateItems(o.items);
-    final receiptHeight = 1200.0 + receiptItems.length * 100;
+    final isA4 = paperSize == ReceiptPaperSize.a4;
+    final width = isA4 ? PdfPageFormat.a4.width : 80 * PdfPageFormat.mm;
+    final receiptHeight =
+        800.0 +
+        o.items.fold<double>(
+          0,
+          (height, item) =>
+              height + 130 + (item.name.length / (isA4 ? 70 : 25)).ceil() * 12,
+        );
+    final pageFormat = isA4
+        ? PdfPageFormat(
+            PdfPageFormat.a4.width,
+            PdfPageFormat.a4.height,
+            marginAll: 18,
+          )
+        : PdfPageFormat(width, receiptHeight, marginAll: 10);
 
     pw.Widget divider() => pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 5),
-      child: pw.Divider(color: _line),
+      padding: const pw.EdgeInsets.symmetric(vertical: 7),
+      child: pw.Divider(color: PdfColors.grey400),
     );
 
-    pw.Widget line(
-      String label,
-      String value, {
-      bool bold = false,
-      PdfColor? color,
-    }) {
+    pw.Widget line(String label, String value, {bool bold = false}) {
       return pw.Padding(
         padding: const pw.EdgeInsets.symmetric(vertical: 3),
         child: pw.Row(
@@ -851,7 +865,7 @@ class InvoiceService {
                 label,
                 style: pw.TextStyle(
                   fontSize: 8,
-                  color: color ?? _gray,
+                  color: PdfColors.black,
                   fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
                 ),
               ),
@@ -863,7 +877,7 @@ class InvoiceService {
                 textAlign: pw.TextAlign.right,
                 style: pw.TextStyle(
                   fontSize: 8,
-                  color: color ?? _ink,
+                  color: PdfColors.black,
                   fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
                 ),
               ),
@@ -875,10 +889,7 @@ class InvoiceService {
 
     doc.addPage(
       pw.MultiPage(
-        pageTheme: pw.PageTheme(
-          pageFormat: PdfPageFormat(width, receiptHeight, marginAll: 10),
-          theme: theme,
-        ),
+        pageTheme: pw.PageTheme(pageFormat: pageFormat, theme: theme),
         build: (context) => [
           if (logo != null)
             pw.Center(
@@ -904,26 +915,21 @@ class InvoiceService {
 
           pw.SizedBox(height: 4),
 
-          for (final value in [
-            AppConfig.storeAddress,
-            AppConfig.storePhone,
-            storeEmail,
-          ])
+          for (final value in [AppConfig.storeAddress, AppConfig.storePhone])
             if (value.isNotEmpty)
               pw.Text(
                 value,
                 textAlign: pw.TextAlign.center,
-                style: const pw.TextStyle(fontSize: 7.5, color: _gray),
+                style: const pw.TextStyle(
+                  fontSize: 7.5,
+                  color: PdfColors.black,
+                ),
               ),
 
           divider(),
 
           pw.Container(
-            padding: const pw.EdgeInsets.symmetric(vertical: 7),
-            decoration: pw.BoxDecoration(
-              color: _statusBackground(kind),
-              borderRadius: pw.BorderRadius.circular(4),
-            ),
+            padding: const pw.EdgeInsets.symmetric(vertical: 5),
             child: pw.Column(
               children: [
                 pw.Text(
@@ -932,7 +938,7 @@ class InvoiceService {
                   style: pw.TextStyle(
                     fontSize: 10,
                     fontWeight: pw.FontWeight.bold,
-                    color: _statusColor(kind),
+                    color: PdfColors.black,
                   ),
                 ),
                 if (kind == InvoiceKind.pending)
@@ -942,7 +948,7 @@ class InvoiceService {
                       'NOT A PAID RECEIPT',
                       style: pw.TextStyle(
                         fontSize: 7,
-                        color: _amber,
+                        color: PdfColors.black,
                         fontWeight: pw.FontWeight.bold,
                       ),
                     ),
@@ -960,96 +966,73 @@ class InvoiceService {
           line('Order ID', o.id),
           line('Date', _dateFormat.format(o.paidAt ?? o.createdAt)),
           line('Customer', o.customerName),
-          if (o.address.phone.isNotEmpty)
-            line('Phone', o.address.phone)
-          else if (customer?.phone.isNotEmpty ?? false)
-            line('Phone', customer!.phone),
-          if (customer?.email.isNotEmpty ?? false)
-            line('Email', customer!.email),
+          line('Payment method', o.paymentMethod.label),
+          line('Payment status', o.paymentStatus.label, bold: true),
 
           divider(),
 
           pw.Text(
-            'ITEMS',
+            'ITEMS BOUGHT',
             style: pw.TextStyle(
               fontSize: 9,
               fontWeight: pw.FontWeight.bold,
-              color: _primary,
+              color: PdfColors.black,
             ),
           ),
 
           pw.SizedBox(height: 7),
 
-          for (final entry in receiptItems) ...[
+          for (final item in o.items) ...[
             pw.Text(
-              entry.item.name,
+              item.name,
               style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 2),
             pw.Text(
-              'Size: ${entry.item.size} • Color: ${entry.item.colorName}',
-              style: const pw.TextStyle(fontSize: 7, color: _gray),
+              'Size: ${item.size} • Color: ${item.colorName}',
+              style: const pw.TextStyle(fontSize: 7, color: PdfColors.black),
             ),
             pw.SizedBox(height: 2),
-            line(
-              '${entry.quantity} × ${_m(entry.item.price)}',
-              _m(entry.item.price * entry.quantity),
-            ),
+            line('${item.qty} × ${_m(item.price)}', _m(item.total)),
             pw.SizedBox(height: 5),
           ],
 
           divider(),
 
           line('Subtotal', _m(o.subtotal)),
-          if (o.discount > 0)
-            line('Discount', '-${_m(o.discount)}', color: _green),
+          if (o.discount > 0) line('Discount', '-${_m(o.discount)}'),
           line('Delivery', o.deliveryFee == 0 ? 'FREE' : _m(o.deliveryFee)),
 
           pw.SizedBox(height: 5),
 
-          pw.Container(
-            padding: const pw.EdgeInsets.all(8),
-            decoration: pw.BoxDecoration(
-              color: _light,
-              borderRadius: pw.BorderRadius.circular(5),
-            ),
-            child: pw.Column(
-              children: [
-                line('TOTAL', _m(o.total), bold: true),
-                line(
-                  'Amount paid',
-                  _m(paid ? o.total : 0),
-                  bold: true,
-                  color: paid ? _green : _gray,
-                ),
-                if (kind == InvoiceKind.refunded)
-                  line('Refunded', _m(o.total), bold: true, color: _blue)
-                else
-                  line(
-                    'Balance due',
-                    _m(paid ? 0 : o.total),
-                    bold: true,
-                    color: paid ? _green : _amber,
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Expanded(
+                child: pw.Text(
+                  'TOTAL',
+                  style: pw.TextStyle(
+                    fontSize: 12,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.black,
                   ),
-              ],
-            ),
+                ),
+              ),
+              pw.Text(
+                _m(o.total),
+                textAlign: pw.TextAlign.right,
+                style: pw.TextStyle(
+                  fontSize: 12,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.black,
+                ),
+              ),
+            ],
           ),
 
           divider(),
 
-          line('Payment method', o.paymentMethod.label),
-          line('Payment status', o.paymentStatus.label, bold: true),
-
           if (o.paymentRef != null) line('Transaction ref', o.paymentRef!),
-
-          if (o.simulated && paid) ...[
-            pw.SizedBox(height: 7),
-            pw.Text(
-              'Demo/test payment. No real money was transferred.',
-              textAlign: pw.TextAlign.center,
-              style: const pw.TextStyle(fontSize: 7, color: _gray),
-            ),
-          ],
 
           pw.SizedBox(height: 12),
 
@@ -1059,22 +1042,19 @@ class InvoiceService {
             style: pw.TextStyle(
               fontSize: 9,
               fontWeight: pw.FontWeight.bold,
-              color: _primary,
+              color: PdfColors.black,
             ),
-          ),
-
-          pw.SizedBox(height: 4),
-
-          pw.Text(
-            AppConfig.storeWebsite,
-            textAlign: pw.TextAlign.center,
-            style: const pw.TextStyle(fontSize: 7, color: _gray),
           ),
         ],
       ),
     );
 
-    return InvoiceDoc(await doc.save(), 'Receipt-$number.pdf', kind);
+    return InvoiceDoc(
+      await doc.save(),
+      'Receipt-$number.pdf',
+      kind,
+      pageFormat: pageFormat,
+    );
   }
 
   // ------------------------------------------------------------
@@ -1106,6 +1086,7 @@ class InvoiceService {
   static Future<void> printDocument(InvoiceDoc document) {
     return Printing.layoutPdf(
       name: document.fileName,
+      format: document.pageFormat,
       onLayout: (format) async => document.bytes,
     );
   }

@@ -73,6 +73,11 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/
+    - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/NotoSans-Bold.ttf
+    - assets/fonts/NotoSansKhmer-Regular.ttf
+    - assets/fonts/OFL-NotoSans.txt
+    - assets/fonts/OFL-NotoSansKhmer.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

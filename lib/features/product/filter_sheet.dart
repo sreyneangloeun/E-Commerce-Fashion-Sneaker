@@ -9,6 +9,16 @@ import '../../data/mock_data.dart';
 import '../../services/catalog_store.dart';
 
 const double kMaxPrice = 2000;
+const _sortSelectedBackground = Color(0xFFFFF1F1);
+
+IconData _sortIcon(SortOption option) => switch (option) {
+  SortOption.featured => Icons.auto_awesome_outlined,
+  SortOption.newest => Icons.schedule_rounded,
+  SortOption.priceLow => Icons.arrow_upward_rounded,
+  SortOption.priceHigh => Icons.arrow_downward_rounded,
+  SortOption.rating => Icons.star_outline_rounded,
+  SortOption.popular => Icons.local_fire_department_outlined,
+};
 
 // ==========================================
 // SHOW FILTER BOTTOM SHEET
@@ -39,57 +49,201 @@ Future<ProductFilter?> showFilterSheet(
 Future<SortOption?> showSortSheet(BuildContext context, SortOption current) {
   return showModalBottomSheet<SortOption>(
     context: context,
-    backgroundColor: Theme.of(context).colorScheme.surface,
+    isScrollControlled: true,
+    isDismissible: true,
+    enableDrag: true,
+    useSafeArea: true,
+    showDragHandle: false,
+    backgroundColor: Colors.white,
+    clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+    builder: (_) => _SortSheet(current: current),
+  );
+}
+
+class _SortSheet extends StatefulWidget {
+  final SortOption current;
+
+  const _SortSheet({required this.current});
+
+  @override
+  State<_SortSheet> createState() => _SortSheetState();
+}
+
+class _SortSheetState extends State<_SortSheet> {
+  late SortOption _selected = widget.current;
+  bool _closing = false;
+
+  static const _unselectedIcon = Color(0xFF77777E);
+  static const _unselectedText = Color(0xFF25252A);
+  double get _rowHeight {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return scale <= 1.4 ? 56 : 20 + 26 * scale;
+  }
+
+  void _select(SortOption option) {
+    if (_closing) return;
+    setState(() {
+      _selected = option;
+      _closing = true;
+    });
+    Future<void>.delayed(const Duration(milliseconds: 150), () {
+      if (mounted) Navigator.pop(context, option);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final options = SortOption.values;
+
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'Sort by',
-                style: Theme.of(ctx).textTheme.titleLarge
-                    ?.copyWith(fontSize: 19, fontWeight: FontWeight.w800),
+              const SizedBox(height: 10),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD8D8DC),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
               const SizedBox(height: 12),
-              for (final option in SortOption.values)
-                ListTile(
-                  selected: option == current,
-                  selectedTileColor: AppColors.primary,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                  title: Text(
-                    option.label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: option == current
-                          ? FontWeight.w800
-                          : FontWeight.w500,
-                      color: option == current
-                          ? Colors.white
-                          : Theme.of(ctx).colorScheme.onSurface,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Sort by',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: _unselectedText,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-                  ),
-                  trailing: option == current
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: Colors.white,
-                        )
-                      : null,
-                  onTap: () {
-                    Navigator.pop(ctx, option);
-                  },
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF5F5F6),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.pop(context),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 40,
+                          height: 40,
+                        ),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: _unselectedIcon,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              const SizedBox(height: 12),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFEAEAED),
+                ),
+              ),
               const SizedBox(height: 8),
+              for (var index = 0; index < options.length; index++) ...[
+                if (index > 0) const SizedBox(height: 4),
+                _optionTile(options[index]),
+              ],
+              const SizedBox(height: 16),
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _optionTile(SortOption option) {
+    final selected = _selected == option;
+    final color = selected ? AppColors.primary : _unselectedIcon;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _select(option),
+          borderRadius: BorderRadius.circular(14),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            height: _rowHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: selected ? _sortSelectedBackground : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Icon(_sortIcon(option), size: 22, color: color),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    option.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? AppColors.primary : _unselectedText,
+                      fontSize: 16,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.primary : Colors.transparent,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected
+                          ? AppColors.primary
+                          : const Color(0xFFB7B7BD),
+                      width: 2,
+                    ),
+                  ),
+                  child: selected
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: Colors.white,
+                        )
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // ==========================================
@@ -290,6 +444,74 @@ class _FilterSheetState extends State<_FilterSheet> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
 
       materialTapTargetSize: MaterialTapTargetSize.padded,
+    );
+  }
+
+  Widget _buildSortOption(SortOption option) {
+    final selected = sort == option;
+    final selectedColor = selected ? primaryRed : secondaryTextColor;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => setState(() => sort = option),
+          borderRadius: BorderRadius.circular(14),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            height: 56,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: selected
+                  ? (isDarkCtx(context)
+                        ? primaryRed.withValues(alpha: 0.18)
+                        : _sortSelectedBackground)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Icon(_sortIcon(option), size: 22, color: selectedColor),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    option.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? primaryRed : blackText,
+                      fontSize: 15,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: selected ? primaryRed : Colors.transparent,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected ? primaryRed : lightBorder,
+                      width: 2,
+                    ),
+                  ),
+                  child: selected
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: Colors.white,
+                        )
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -605,20 +827,10 @@ class _FilterSheetState extends State<_FilterSheet> {
                       // SORT BY
                       _title('Sort by'),
 
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                      Column(
                         children: [
                           for (final option in SortOption.values)
-                            _buildChoiceChip(
-                              label: option.label,
-                              selected: sort == option,
-                              onSelected: (_) {
-                                setState(() {
-                                  sort = option;
-                                });
-                              },
-                            ),
+                            _buildSortOption(option),
                         ],
                       ),
 

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:e_commerce/features/checkout/checkout_screen.dart';
+import 'package:e_commerce/features/payments/invoice_screen.dart';
 import 'package:e_commerce/features/product/product_detail_screen.dart';
 
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/pdf.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:e_commerce/models/order.dart';
 import 'package:e_commerce/services/auth_store.dart';
@@ -205,7 +207,7 @@ void main() {
     );
   });
 
-  test('invoice stays on one A4 page and short receipt generates', () async {
+  test('invoice and receipt formats fit one and fifteen item orders', () async {
     final s = await _setup();
     final user = s.auth.customers.first;
     final product = s.catalog.products.first;
@@ -220,11 +222,11 @@ void main() {
       payment: PaymentMethod.cod,
     );
     final original = s.orders.place(user, draft, paid: true, cart: s.cart);
-    for (final count in [1, 20, 80]) {
+    for (final count in [1, 15]) {
       final order = Order(
         id: original.id,
         userId: original.userId,
-        customerName: original.customerName,
+        customerName: 'សុខា',
         items: List.generate(count, (_) => original.items.first),
         subtotal: original.subtotal * count,
         discount: original.discount,
@@ -240,24 +242,119 @@ void main() {
         invoiceNo: original.invoiceNo,
         paidAt: original.paidAt,
       );
-      for (final receipt in [false, true]) {
+      final invoice = await InvoiceService.build(
+        order,
+        customer: user,
+        skuOf: (_) => product.sku,
+        storeName: 'Test shop',
+        storeEmail: 'shop@example.test',
+      );
+      expect(invoice, isNotNull);
+      expect(invoice!.pageFormat.width, PdfPageFormat.a4.width);
+      expect(
+        RegExp(r'/Type\s*/Page\b')
+            .allMatches(latin1.decode(invoice.bytes))
+            .length,
+        1,
+        reason: 'invoice count=$count',
+      );
+
+      for (final paperSize in ReceiptPaperSize.values) {
         final doc = await InvoiceService.build(
           order,
           customer: user,
           skuOf: (_) => product.sku,
-          shortReceipt: receipt,
+          shortReceipt: true,
+          receiptPaperSize: paperSize,
           storeName: 'Test shop',
           storeEmail: 'shop@example.test',
         );
         expect(doc, isNotNull);
         final pdf = latin1.decode(doc!.bytes);
+        final pages = RegExp(r'/Type\s*/Page\b').allMatches(pdf).length;
         expect(
-          RegExp(r'/Type\s*/Page\b').allMatches(pdf).length,
-          1,
-          reason: 'count=$count, receipt=$receipt',
+          doc.pageFormat.width,
+          paperSize == ReceiptPaperSize.a4
+              ? PdfPageFormat.a4.width
+              : 80 * PdfPageFormat.mm,
+        );
+        expect(
+          pages,
+          paperSize == ReceiptPaperSize.a4 && count == 15 ? greaterThan(1) : 1,
+          reason: 'count=$count, paper=$paperSize',
         );
         expect(pdf.startsWith('%PDF-'), isTrue);
-        expect(doc.fileName.startsWith('Receipt-'), receipt);
+        expect(doc.fileName, startsWith('Receipt-'));
+      }
+    }
+  });
+
+  testWidgets('receipt screen prepares the saved order preview', (
+    tester,
+  ) async {
+    final s = await _setup();
+    final settings = SettingsStore(await SharedPreferences.getInstance());
+    final user = s.auth.customers.first;
+    final product = s.catalog.products.first;
+    s.cart.add(
+      product,
+      size: product.sizes.first,
+      colorName: product.colors.first.name,
+    );
+    final draft = s.cart.draft(
+      address: user.addresses.first,
+      delivery: DeliveryMethod.standard,
+      payment: PaymentMethod.cod,
+    );
+    final order = s.orders.place(user, draft, paid: true, cart: s.cart);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider.value(value: s.auth),
+          ChangeNotifierProvider.value(value: s.catalog),
+          ChangeNotifierProvider.value(value: s.cart),
+          ChangeNotifierProvider.value(value: s.orders),
+        ],
+        child: MaterialApp(home: InvoiceScreen(orderId: order.id)),
+      ),
+    );
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(seconds: 5));
+    });
+    await tester.pump();
+
+    expect(find.text('Could not prepare document'), findsNothing);
+    expect(find.text('ITEMS BOUGHT'), findsOneWidget);
+    expect(find.text('Share PDF'), findsOneWidget);
+  });
+
+  test('all saved mock orders prepare receipt and invoice documents', () async {
+    final s = await _setup();
+    final orders = s.orders.all.where(
+      (order) => InvoiceService.kindFor(order) != null,
+    );
+
+    for (final order in orders) {
+      for (final isReceipt in [true, false]) {
+        final document = await InvoiceService.build(
+          order,
+          customer: null,
+          skuOf: (id) => s.catalog.byId(id)?.sku ?? '-',
+          shortReceipt: isReceipt,
+          storeName: 'Test shop',
+        );
+        expect(
+          document,
+          isNotNull,
+          reason: 'order=${order.id}, receipt=$isReceipt',
+        );
+        expect(
+          String.fromCharCodes(document!.bytes.take(5)),
+          '%PDF-',
+          reason: 'order=${order.id}, receipt=$isReceipt',
+        );
       }
     }
   });

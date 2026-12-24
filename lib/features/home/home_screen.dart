@@ -17,12 +17,11 @@ import '../../data/mock_data.dart';
 import '../../services/auth_store.dart';
 import '../../services/catalog_store.dart';
 import '../../services/order_store.dart';
-import '../../services/cart_store.dart';
-import '../shell/customer_shell.dart';
 import '../product/product_card.dart';
 import '../product/product_list_screen.dart';
 import '../product/search_screen.dart';
 import '../profile/notifications_screen.dart';
+import '../shell/customer_shell.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -34,7 +33,11 @@ class HomeScreen extends StatelessWidget {
     final unread = user == null
         ? 0
         : context.watch<OrderStore>().unreadFor(user.id);
-    final first = (user?.name ?? 'there').split(' ').first;
+    final headerShadow = BoxShadow(
+      color: Colors.black.withValues(alpha: 0.055),
+      blurRadius: 18,
+      offset: const Offset(0, 5),
+    );
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -44,127 +47,167 @@ class HomeScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.only(bottom: 30),
             children: [
-              // ===================== UPDATED HEADER (clean style) =====================
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
-                child: Row(
+              Container(
+                color: const Color(0xFFF7F7F9),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const BrandLogo.symbol(size: 46),
-                    const SizedBox(width: 12),
-
-                    // Name + subtitle
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Hello $first',
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            'Discover your style',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Notifications
-                    IconButton(
-                      tooltip: context.tr('Notifications'),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () =>
-                          push(context, const NotificationsScreen()),
-                      icon: CountBadge(
-                        count: unread,
-                        child: const Icon(
-                          Icons.notifications_none_rounded,
-                          size: 25,
-                        ),
-                      ),
-                    ),
-
-                    // Basket / Cart
-                    IconButton(
-                      tooltip: context.tr('Cart'),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => CustomerShell.goTo(context, 3),
-                      icon: CountBadge(
-                        count: context.watch<CartStore>().count,
-                        child: Icon(Icons.shopping_bag_outlined, size: 25),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // ======================================================================
-
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                child: GestureDetector(
-                  onTap: () => push(context, const SearchScreen()),
-                  child: Container(
-                    height: 58,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: cardColor(context),
-                      borderRadius: BorderRadius.circular(AppRadius.control),
-                      border: Border.all(color: borderColor(context)),
-                      boxShadow: [
-                        if (!isDarkCtx(context))
-                          BoxShadow(
-                            color: AppColors.black.withValues(alpha: 0.045),
-                            blurRadius: 16,
-                            offset: const Offset(0, 5),
-                          ),
-                      ],
-                    ),
-                    child: Row(
+                    Row(
                       children: [
                         Container(
-                          width: 38,
-                          height: 38,
+                          width: 52,
+                          height: 52,
                           decoration: BoxDecoration(
-                            color: isDarkCtx(context)
-                                ? const Color(0xFF491B22)
-                                : AppColors.orangeSoft,
-                            borderRadius: BorderRadius.circular(12),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [headerShadow],
                           ),
-                          child: Icon(
-                            Icons.search_rounded,
-                            size: 20,
-                            color: AppColors.foreground(
-                              AppColors.primary,
-                              Theme.of(context).brightness,
+                          child: const BrandLogo.symbol(size: 52),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [headerShadow],
+                          ),
+                          child: IconButton(
+                            tooltip: context.tr('Categories'),
+                            constraints: const BoxConstraints.tightFor(
+                              width: 52,
+                              height: 52,
+                            ),
+                            padding: EdgeInsets.zero,
+                            onPressed: () => CustomerShell.goTo(context, 1),
+                            icon: const Icon(
+                              Icons.grid_view_rounded,
+                              size: 23,
+                              color: Color(0xFF25252A),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Search sneakers, hoodies, brands…',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                              fontSize: 14,
+                        const Spacer(),
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [headerShadow],
+                          ),
+                          child: IconButton(
+                            tooltip: context.tr('Notifications'),
+                            constraints: const BoxConstraints.tightFor(
+                              width: 48,
+                              height: 48,
+                            ),
+                            padding: EdgeInsets.zero,
+                            onPressed: () =>
+                                push(context, const NotificationsScreen()),
+                            icon: CountBadge(
+                              count: unread,
+                              child: const Icon(
+                                Icons.notifications_none_rounded,
+                                size: 25,
+                                color: Color(0xFF25252A),
+                              ),
                             ),
                           ),
                         ),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 19,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 6),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Discover',
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF25252A),
+                        height: 1.15,
+                      ),
+                    ),
+                    const Text(
+                      'Your Best Clothes',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF77777E),
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => push(context, const SearchScreen()),
+                            child: Container(
+                              height: 52,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(28),
+                                boxShadow: [headerShadow],
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.search_rounded,
+                                    size: 20,
+                                    color: Color(0xFF77777E),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      'Search sneakers, hoodies...',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFF77777E),
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [headerShadow],
+                          ),
+                          child: IconButton(
+                            tooltip: context.tr('Search'),
+                            constraints: const BoxConstraints.tightFor(
+                              width: 52,
+                              height: 52,
+                            ),
+                            padding: EdgeInsets.zero,
+                            onPressed: () =>
+                                push(context, const SearchScreen()),
+                            icon: const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 23,
+                              color: Color(0xFF6559D6),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 24),

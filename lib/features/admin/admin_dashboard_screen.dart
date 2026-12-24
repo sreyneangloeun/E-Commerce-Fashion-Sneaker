@@ -128,11 +128,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ? Theme.of(context).scaffoldBackgroundColor
           : AppColors.gray50,
       appBar: AppBar(
+        toolbarHeight: 64,
         title: const Row(
           children: [
-            BrandLogo.symbol(size: 30),
-            SizedBox(width: 10),
-            Text('Dashboard'),
+            BrandLogo.symbol(size: 44),
+            SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                'Dashboard',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+              ),
+            ),
           ],
         ),
         centerTitle: false,

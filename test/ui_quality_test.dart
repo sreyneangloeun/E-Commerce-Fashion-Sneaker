@@ -253,4 +253,71 @@ void main() {
       );
     }
   }
+
+  testWidgets('adding a custom product color does not throw', (tester) async {
+    await tester.pumpWidget(await harness(const AdminProductFormScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Colors'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(TextButton, 'Add').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a color name.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'Red');
+    await tester.tap(find.widgetWithText(TextButton, 'Add').last);
+    await tester.pumpAndSettle();
+    expect(find.text('A color with this name already exists.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'Lavender');
+    await tester.tap(find.widgetWithText(TextButton, 'Add').last);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Selected: Lavender'), findsOneWidget);
+  });
+
+  testWidgets('adding a custom product size validates and selects it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(await harness(const AdminProductFormScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Sizes'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shoes'));
+    await tester.pumpAndSettle();
+    final customSizeButton = find.text('Custom').first;
+    await tester.ensureVisible(customSizeButton);
+    await tester.pumpAndSettle();
+    await tester.tap(customSizeButton);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(TextButton, 'Add').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a size.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, '38');
+    await tester.tap(find.widgetWithText(TextButton, 'Add').last);
+    await tester.pumpAndSettle();
+    expect(find.text('This size is already added.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'EU 42');
+    await tester.tap(find.widgetWithText(TextButton, 'Add').last);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('EU 42'), findsOneWidget);
+  });
 }

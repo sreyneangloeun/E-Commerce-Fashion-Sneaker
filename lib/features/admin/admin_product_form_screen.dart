@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
-
-import '../../core/widgets/tr_text.dart';
-
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/widgets/tr_text.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/nav.dart';
 import '../../core/widgets/widgets.dart';
@@ -15,13 +13,16 @@ import '../../core/utils/l10n.dart';
 
 class AdminProductFormScreen extends StatefulWidget {
   final Product? existing;
+
   const AdminProductFormScreen({super.key, this.existing});
+
   @override
   State<AdminProductFormScreen> createState() => _AdminProductFormScreenState();
 }
 
 class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
   final _form = GlobalKey<FormState>();
+
   late final Product? e = widget.existing;
   late final _name = TextEditingController(text: e?.name);
   late final _desc = TextEditingController(text: e?.description);
@@ -31,14 +32,18 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
     text: e?.originalPrice?.toStringAsFixed(2),
   );
   late final _stock = TextEditingController(text: e?.stock.toString());
+
   String? _brand;
   String? _category;
+
   late final List<String> _images = [...?e?.images];
   late final Set<String> _sizes = {...?e?.sizes};
   late final List<ProductColor> _colors = [...?e?.colors];
+
   late bool _featured = e?.featured ?? false;
   late bool _isNew = e?.isNew ?? false;
   late bool _active = e?.active ?? true;
+
   bool _submitted = false;
 
   static const _sizePresets = {
@@ -48,6 +53,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
     'Denim': MockData.denimSizes,
     'One size': MockData.oneSize,
   };
+
   static const _colorPresets = [
     ProductColor('Black', 0xFF111111),
     ProductColor('White', 0xFFF5F5F5),
@@ -63,11 +69,34 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
     ProductColor('Green', 0xFF2E8B57),
   ];
 
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get _inputTextColor => _isDark ? Colors.white : Colors.black;
+
+  Color get _hintColor => _isDark ? Colors.white54 : Colors.grey.shade500;
+
+  Color get _chipBackground => _isDark ? const Color(0xFF292929) : Colors.white;
+
+  Color get _chipTextColor => _isDark ? Colors.white : Colors.black;
+
+  Color get _selectedChipColor => AppColors.primary;
+
+  InputDecoration _dropdownDecoration(String label) {
+    return InputDecoration(
+      labelText: trs(label),
+      labelStyle: TextStyle(color: _hintColor),
+      hintStyle: TextStyle(color: _hintColor),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
+
     final cat = context.read<CatalogStore>();
+
     _brand = cat.allBrands.any((b) => b.name == e?.brand) ? e?.brand : null;
+
     _category = cat.categoryById(e?.categoryId ?? '') != null
         ? e?.categoryId
         : null;
@@ -83,7 +112,9 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
 
   void _save() {
     setState(() => _submitted = true);
+
     final ok = _form.currentState!.validate();
+
     if (!ok ||
         _brand == null ||
         _category == null ||
@@ -93,17 +124,25 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
       snack(context, 'Please complete the highlighted fields', error: true);
       return;
     }
+
     final cat = context.read<CatalogStore>();
     final price = double.parse(_price.text);
     final origText = _orig.text.trim();
     final orig = origText.isEmpty ? null : double.parse(origText);
+
     final sizesOrdered = _sizes.toList()
       ..sort((a, b) {
-        final na = double.tryParse(a), nb = double.tryParse(b);
-        if (na != null && nb != null) return na.compareTo(nb);
+        final na = double.tryParse(a);
+        final nb = double.tryParse(b);
+
+        if (na != null && nb != null) {
+          return na.compareTo(nb);
+        }
+
         const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
         return order.indexOf(a).compareTo(order.indexOf(b));
       });
+
     final base =
         e ??
         Product(
@@ -120,6 +159,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
           stock: 0,
           createdAt: DateTime.now(),
         );
+
     final saved = base.copyWith(
       name: _name.text.trim(),
       brand: _brand,
@@ -137,6 +177,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
       isNew: _isNew,
       active: _active,
     );
+
     cat.saveProduct(saved);
     Navigator.pop(context);
     snack(context, e == null ? 'Product added' : 'Product updated');
@@ -144,6 +185,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
 
   Future<void> _addImageUrl() async {
     final c = TextEditingController();
+
     final url = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -152,7 +194,11 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
           controller: c,
           autofocus: true,
           keyboardType: TextInputType.url,
-          decoration: InputDecoration(hintText: trs('https://…')),
+          style: TextStyle(color: _inputTextColor),
+          decoration: InputDecoration(
+            hintText: trs('e.g. https://example.com/image.jpg'),
+            hintStyle: TextStyle(color: _hintColor),
+          ),
         ),
         actions: [
           TextButton(
@@ -162,7 +208,11 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
           TextButton(
             onPressed: () {
               final v = c.text.trim();
-              if (!v.startsWith('http://') && !v.startsWith('https://')) return;
+
+              if (!v.startsWith('http://') && !v.startsWith('https://')) {
+                return;
+              }
+
               Navigator.pop(ctx, v);
             },
             child: const Text('Add'),
@@ -170,8 +220,12 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
         ],
       ),
     );
+
     c.dispose();
-    if (url != null) setState(() => _images.add(url));
+
+    if (url != null) {
+      setState(() => _images.add(url));
+    }
   }
 
   void _pickSample() {
@@ -203,11 +257,12 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
                 itemBuilder: (_, i) {
                   final url = MockData.photo(i);
                   final used = _images.contains(url);
+
                   return GestureDetector(
                     onTap: () {
-                      setState(
-                        () => used ? _images.remove(url) : _images.add(url),
-                      );
+                      setState(() {
+                        used ? _images.remove(url) : _images.add(url);
+                      });
                       Navigator.pop(ctx);
                     },
                     child: Stack(
@@ -242,79 +297,23 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
   }
 
   Future<void> _addColor() async {
-    final nameC = TextEditingController();
-    var hex = 0xFF888888;
+    final existingNames = {
+      ..._colorPresets,
+      ..._colors,
+    }.map((color) => color.name.trim().toLowerCase()).toSet();
     final c = await showDialog<ProductColor>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: const Text('Custom color'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameC,
-                decoration: InputDecoration(hintText: trs('Color name')),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final v in [
-                    0xFF2E8B57,
-                    0xFFE6C229,
-                    0xFF7B2CBF,
-                    0xFF00A6A6,
-                    0xFFB5651D,
-                    0xFF888888,
-                    0xFFFF8FA3,
-                    0xFF0B3D91,
-                  ])
-                    GestureDetector(
-                      onTap: () => setS(() => hex = v),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Color(v),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: hex == v
-                                ? AppColors.foreground(
-                                    AppColors.primary,
-                                    Theme.of(ctx).brightness,
-                                  )
-                                : Colors.transparent,
-                            width: 3,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                if (nameC.text.trim().isEmpty) return;
-                Navigator.pop(ctx, ProductColor(nameC.text.trim(), hex));
-              },
-              child: const Text('Add'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _CustomColorDialog(existingNames: existingNames),
     );
-    nameC.dispose();
-    if (c != null && !_colors.any((x) => x.name == c.name)) {
-      setState(() => _colors.add(c));
+
+    if (!mounted || c == null) return;
+    if (_colors.any(
+      (color) => color.name.trim().toLowerCase() == c.name.toLowerCase(),
+    )) {
+      snack(context, 'This color is already added', error: true);
+      return;
     }
+    setState(() => _colors.add(c));
   }
 
   Widget _label(String t, {bool error = false}) => Padding(
@@ -329,395 +328,515 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
                 AppColors.danger,
                 Theme.of(context).brightness,
               )
-            : null,
+            : _isDark
+            ? Colors.white
+            : Colors.black87,
       ),
     ),
   );
 
+  Widget _customChip({required String label, required VoidCallback onPressed}) {
+    return ActionChip(
+      backgroundColor: _chipBackground,
+      side: BorderSide(color: borderColor(context)),
+      avatar: Icon(Icons.add, size: 16, color: _chipTextColor),
+      label: Text(
+        label,
+        style: TextStyle(color: _chipTextColor, fontWeight: FontWeight.w600),
+      ),
+      onPressed: onPressed,
+    );
+  }
+
+  Widget _sizeChip(String size) {
+    final selected = _sizes.contains(size);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          setState(() {
+            if (selected) {
+              _sizes.remove(size);
+            } else {
+              _sizes.add(size);
+            }
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          constraints: const BoxConstraints(minWidth: 72, minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: selected ? _selectedChipColor : Colors.white,
+            border: Border.all(
+              color: selected ? _selectedChipColor : const Color(0xFF9CA3AF),
+            ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Center(
+            child: Text(
+              size,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: selected ? Colors.white : const Color(0xFF1F2937),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addCustomSize() async {
+    final existingSizes = Set<String>.of(_sizes);
+    final size = await showDialog<String>(
+      context: context,
+      builder: (_) => _CustomSizeDialog(existingSizes: existingSizes),
+    );
+
+    if (!mounted || size == null) return;
+    if (_sizes.any(
+      (existing) => existing.trim().toLowerCase() == size.toLowerCase(),
+    )) {
+      snack(context, 'This size is already added', error: true);
+      return;
+    }
+
+    setState(() => _sizes.add(size));
+  }
+
   @override
   Widget build(BuildContext context) {
     final cat = context.watch<CatalogStore>();
+
     final numFmt = [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))];
+
     final successColor = AppColors.foreground(
       AppColors.success,
       Theme.of(context).brightness,
     );
+
+    final formTheme = Theme.of(context).copyWith(
+      textTheme: Theme.of(context).textTheme
+          .apply(bodyColor: _inputTextColor, displayColor: _inputTextColor),
+      inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
+        hintStyle: TextStyle(color: _hintColor),
+        labelStyle: TextStyle(color: _hintColor),
+      ),
+    );
+
     return Scaffold(
       appBar: AppBar(title: Text(e == null ? 'Add product' : 'Edit product')),
       body: ResponsiveBody(
         maxWidth: 1040,
-        child: Form(
-          key: _form,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
-            children: [
-              _label('Images', error: _submitted && _images.isEmpty),
-              SizedBox(
-                height: 104,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (var i = 0; i < _images.length; i++)
-                      Container(
-                        width: 104,
-                        margin: const EdgeInsets.only(right: 10),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            AppImage(
-                              _images[i],
-                              radius: BorderRadius.circular(14),
-                            ),
-                            if (i == 0)
-                              const Positioned(
-                                left: 6,
-                                top: 6,
-                                child: Pill('MAIN'),
+        child: Theme(
+          data: formTheme,
+          child: Form(
+            key: _form,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+              children: [
+                _label('Images', error: _submitted && _images.isEmpty),
+                SizedBox(
+                  height: 104,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (var i = 0; i < _images.length; i++)
+                        Container(
+                          width: 104,
+                          margin: const EdgeInsets.only(right: 10),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              AppImage(
+                                _images[i],
+                                radius: BorderRadius.circular(14),
                               ),
-                            Positioned(
-                              right: 2,
-                              top: 2,
-                              child: GestureDetector(
-                                onTap: () =>
-                                    setState(() => _images.removeAt(i)),
-                                child: const CircleAvatar(
-                                  radius: 12,
-                                  backgroundColor: Colors.black54,
-                                  child: Icon(
-                                    Icons.close,
-                                    size: 14,
-                                    color: Colors.white,
-                                  ),
+                              if (i == 0)
+                                const Positioned(
+                                  left: 6,
+                                  top: 6,
+                                  child: Pill('MAIN'),
                                 ),
-                              ),
-                            ),
-                            if (i > 0)
                               Positioned(
-                                left: 2,
-                                bottom: 2,
+                                right: 2,
+                                top: 2,
                                 child: GestureDetector(
-                                  onTap: () => setState(
-                                    () =>
-                                        _images.insert(0, _images.removeAt(i)),
-                                  ),
+                                  onTap: () =>
+                                      setState(() => _images.removeAt(i)),
                                   child: const CircleAvatar(
                                     radius: 12,
                                     backgroundColor: Colors.black54,
                                     child: Icon(
-                                      Icons.star_rounded,
+                                      Icons.close,
                                       size: 14,
                                       color: Colors.white,
                                     ),
                                   ),
                                 ),
                               ),
-                          ],
+                              if (i > 0)
+                                Positioned(
+                                  left: 2,
+                                  bottom: 2,
+                                  child: GestureDetector(
+                                    onTap: () => setState(
+                                      () => _images.insert(
+                                        0,
+                                        _images.removeAt(i),
+                                      ),
+                                    ),
+                                    child: const CircleAvatar(
+                                      radius: 12,
+                                      backgroundColor: Colors.black54,
+                                      child: Icon(
+                                        Icons.star_rounded,
+                                        size: 14,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      _addBox(
+                        Icons.photo_library_outlined,
+                        'Library',
+                        _pickSample,
+                      ),
+                      _addBox(Icons.link_rounded, 'URL', _addImageUrl),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 6),
+                Text(
+                  'The first image is the main photo. Tap ★ to make an image the main one.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+
+                _label('Basic information'),
+
+                AppTextField(
+                  controller: _name,
+                  label: 'Product name',
+                  hint: 'e.g. Nike Air Max 270',
+                  validator: (v) => (v ?? '').trim().length < 3
+                      ? 'Enter a product name'
+                      : null,
+                ),
+
+                const SizedBox(height: 16),
+
+                DropdownButtonFormField<String>(
+                  initialValue: _brand,
+                  decoration: _dropdownDecoration('Brand'),
+                  style: TextStyle(color: _inputTextColor),
+                  dropdownColor: Theme.of(context).cardColor,
+                  items: [
+                    for (final b in cat.allBrands)
+                      DropdownMenuItem(
+                        value: b.name,
+                        child: Text(
+                          b.name,
+                          style: TextStyle(color: _inputTextColor),
                         ),
                       ),
-                    _addBox(
-                      Icons.photo_library_outlined,
-                      'Library',
-                      _pickSample,
+                  ],
+                  onChanged: (v) => setState(() => _brand = v),
+                  validator: (v) => v == null ? 'Select a brand' : null,
+                ),
+
+                const SizedBox(height: 16),
+
+                DropdownButtonFormField<String>(
+                  initialValue: _category,
+                  decoration: _dropdownDecoration('Category'),
+                  style: TextStyle(color: _inputTextColor),
+                  dropdownColor: Theme.of(context).cardColor,
+                  items: [
+                    for (final c in cat.allCategories)
+                      DropdownMenuItem(
+                        value: c.id,
+                        child: Text(
+                          c.name,
+                          style: TextStyle(color: _inputTextColor),
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _category = v),
+                  validator: (v) => v == null ? 'Select a category' : null,
+                ),
+
+                const SizedBox(height: 16),
+
+                AppTextField(
+                  controller: _sku,
+                  label: 'SKU',
+                  hint: 'e.g. NIK-SNE-1001',
+                  validator: (v) {
+                    final s = (v ?? '').trim().toUpperCase();
+
+                    if (s.isEmpty) return 'Enter a SKU';
+
+                    final dup = cat.allProducts.any(
+                      (p) => p.sku.toUpperCase() == s && p.id != e?.id,
+                    );
+
+                    return dup ? 'This SKU is already used' : null;
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                AppTextField(
+                  controller: _desc,
+                  label: 'Description',
+                  hint: 'e.g. Comfortable running shoes with a lightweight design.',
+                  maxLines: 4,
+                  validator: (v) => (v ?? '').trim().length < 10
+                      ? 'Describe the product (10+ characters)'
+                      : null,
+                ),
+
+                _label('Pricing & stock'),
+
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: AppTextField(
+                        controller: _price,
+                        label: 'Sale price (\$)',
+                        hint: 'e.g. 89.99',
+                        keyboard: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        formatters: numFmt,
+                        onChanged: (_) => setState(() {}),
+                        validator: (v) {
+                          final n = double.tryParse(v ?? '');
+
+                          return n == null || n <= 0
+                              ? 'Enter a valid price'
+                              : null;
+                        },
+                      ),
                     ),
-                    _addBox(Icons.link_rounded, 'URL', _addImageUrl),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: AppTextField(
+                        controller: _orig,
+                        label: 'Original price (\$)',
+                        hint: 'e.g. 120.00 (optional)',
+                        keyboard: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        formatters: numFmt,
+                        onChanged: (_) => setState(() {}),
+                        validator: (v) {
+                          if ((v ?? '').trim().isEmpty) return null;
+
+                          final n = double.tryParse(v!);
+                          final p = double.tryParse(_price.text);
+
+                          if (n == null) return 'Invalid';
+
+                          if (p != null && n <= p) {
+                            return 'Must exceed sale price';
+                          }
+
+                          return null;
+                        },
+                      ),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'The first image is the main photo. Tap ★ to make an image the main one.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              _label('Basic information'),
-              AppTextField(
-                controller: _name,
-                label: 'Product name',
-                validator: (v) =>
-                    (v ?? '').trim().length < 3 ? 'Enter a product name' : null,
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: _brand,
-                decoration: InputDecoration(labelText: trs('Brand')),
-                items: [
-                  for (final b in cat.allBrands)
-                    DropdownMenuItem(value: b.name, child: Text(b.name)),
-                ],
-                onChanged: (v) => setState(() => _brand = v),
-                validator: (v) => v == null ? 'Select a brand' : null,
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: _category,
-                decoration: InputDecoration(labelText: trs('Category')),
-                items: [
-                  for (final c in cat.allCategories)
-                    DropdownMenuItem(value: c.id, child: Text(c.name)),
-                ],
-                onChanged: (v) => setState(() => _category = v),
-                validator: (v) => v == null ? 'Select a category' : null,
-              ),
-              const SizedBox(height: 16),
-              AppTextField(
-                controller: _sku,
-                label: 'SKU',
-                hint: 'NIK-SNE-1001',
-                validator: (v) {
-                  final s = (v ?? '').trim().toUpperCase();
-                  if (s.isEmpty) return 'Enter a SKU';
-                  final dup = cat.allProducts.any(
-                    (p) => p.sku.toUpperCase() == s && p.id != e?.id,
-                  );
-                  return dup ? 'This SKU is already used' : null;
-                },
-              ),
-              const SizedBox(height: 16),
-              AppTextField(
-                controller: _desc,
-                label: 'Description',
-                maxLines: 4,
-                validator: (v) => (v ?? '').trim().length < 10
-                    ? 'Describe the product (10+ characters)'
-                    : null,
-              ),
-              _label('Pricing & stock'),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: AppTextField(
-                      controller: _price,
-                      label: 'Sale price (\$)',
-                      keyboard: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      formatters: numFmt,
-                      onChanged: (_) => setState(() {}),
-                      validator: (v) {
-                        final n = double.tryParse(v ?? '');
-                        return n == null || n <= 0
-                            ? 'Enter a valid price'
-                            : null;
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: AppTextField(
-                      controller: _orig,
-                      label: 'Original price (\$)',
-                      hint: 'Optional',
-                      keyboard: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      formatters: numFmt,
-                      onChanged: (_) => setState(() {}),
-                      validator: (v) {
-                        if ((v ?? '').trim().isEmpty) return null;
-                        final n = double.tryParse(v!);
-                        final p = double.tryParse(_price.text);
-                        if (n == null) return 'Invalid';
-                        if (p != null && n <= p) {
-                          return 'Must exceed sale price';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              Builder(
-                builder: (_) {
-                  final p = double.tryParse(_price.text);
-                  final o = double.tryParse(_orig.text);
-                  if (p == null || o == null || o <= p) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'Discount: ${(((o - p) / o) * 100).round()}% off',
-                      style: TextStyle(
-                        color: successColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              AppTextField(
-                controller: _stock,
-                label: 'Stock quantity',
-                keyboard: TextInputType.number,
-                formatters: [FilteringTextInputFormatter.digitsOnly],
-                validator: (v) => int.tryParse(v ?? '') == null
-                    ? 'Enter stock quantity'
-                    : null,
-              ),
-              _label('Sizes', error: _submitted && _sizes.isEmpty),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final e in _sizePresets.entries)
-                    ActionChip(
-                      label: Text('+ ${e.key}'),
-                      onPressed: () => setState(() => _sizes.addAll(e.value)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in _sizes.toList()..sort())
-                    InputChip(
-                      label: Text(s),
-                      onDeleted: () => setState(() => _sizes.remove(s)),
-                    ),
-                  ActionChip(
-                    avatar: const Icon(Icons.add, size: 16),
-                    label: const Text('Custom'),
-                    onPressed: () async {
-                      final c = TextEditingController();
-                      final v = await showDialog<String>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('Add size'),
-                          content: TextField(
-                            controller: c,
-                            autofocus: true,
-                            decoration: InputDecoration(
-                              hintText: trs('e.g. 46'),
-                            ),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: const Text('Cancel'),
-                            ),
-                            TextButton(
-                              onPressed: () =>
-                                  Navigator.pop(ctx, c.text.trim()),
-                              child: const Text('Add'),
-                            ),
-                          ],
+
+                Builder(
+                  builder: (_) {
+                    final p = double.tryParse(_price.text);
+                    final o = double.tryParse(_orig.text);
+
+                    if (p == null || o == null || o <= p) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Discount: ${(((o - p) / o) * 100).round()}% off',
+                        style: TextStyle(
+                          color: successColor,
+                          fontWeight: FontWeight.w700,
                         ),
-                      );
-                      c.dispose();
-                      if (v != null && v.isNotEmpty) {
-                        setState(() => _sizes.add(v));
-                      }
-                    },
-                  ),
-                ],
-              ),
-              _label('Colors', error: _submitted && _colors.isEmpty),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final c in {..._colorPresets, ..._colors})
-                    GestureDetector(
-                      onTap: () => setState(() {
-                        final i = _colors.indexWhere((x) => x.name == c.name);
-                        i >= 0 ? _colors.removeAt(i) : _colors.add(c);
-                      }),
-                      child: Tooltip(
-                        message: c.name,
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: _colors.any((x) => x.name == c.name)
-                                  ? AppColors.foreground(
-                                      AppColors.primary,
-                                      Theme.of(context).brightness,
-                                    )
-                                  : borderColor(context),
-                              width: _colors.any((x) => x.name == c.name)
-                                  ? 2.4
-                                  : 1,
-                            ),
-                          ),
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                AppTextField(
+                  controller: _stock,
+                  label: 'Stock quantity',
+                  hint: 'e.g. 50',
+                  keyboard: TextInputType.number,
+                  formatters: [FilteringTextInputFormatter.digitsOnly],
+                  validator: (v) => int.tryParse(v ?? '') == null
+                      ? 'Enter stock quantity'
+                      : null,
+                ),
+
+                _label('Sizes', error: _submitted && _sizes.isEmpty),
+
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final preset in _sizePresets.entries)
+                      _customChip(
+                        label: preset.key,
+                        onPressed: () {
+                          setState(() {
+                            _sizes.addAll(preset.value);
+                          });
+                        },
+                      ),
+                  ],
+                ),
+
+                const SizedBox(height: 10),
+
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final s in _sizes.toList()..sort()) _sizeChip(s),
+                    _customChip(label: 'Custom', onPressed: _addCustomSize),
+                  ],
+                ),
+
+                _label('Colors', error: _submitted && _colors.isEmpty),
+
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final c in {..._colorPresets, ..._colors})
+                      GestureDetector(
+                        onTap: () => setState(() {
+                          final i = _colors.indexWhere((x) => x.name == c.name);
+
+                          i >= 0 ? _colors.removeAt(i) : _colors.add(c);
+                        }),
+                        child: Tooltip(
+                          message: c.name,
                           child: Container(
+                            width: 42,
+                            height: 42,
+                            padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: c.color,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: c.color.computeLuminance() > 0.5
-                                    ? Colors.black54
-                                    : Colors.white70,
+                                color: _colors.any((x) => x.name == c.name)
+                                    ? AppColors.foreground(
+                                        AppColors.primary,
+                                        Theme.of(context).brightness,
+                                      )
+                                    : borderColor(context),
+                                width: _colors.any((x) => x.name == c.name)
+                                    ? 2.4
+                                    : 1,
                               ),
                             ),
-                            child: _colors.any((x) => x.name == c.name)
-                                ? Icon(
-                                    Icons.check,
-                                    size: 16,
-                                    color: c.color.computeLuminance() > 0.5
-                                        ? Colors.black
-                                        : Colors.white,
-                                  )
-                                : null,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: c.color,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: c.color.computeLuminance() > 0.5
+                                      ? Colors.black54
+                                      : Colors.white70,
+                                ),
+                              ),
+                              child: _colors.any((x) => x.name == c.name)
+                                  ? Icon(
+                                      Icons.check,
+                                      size: 16,
+                                      color: c.color.computeLuminance() > 0.5
+                                          ? Colors.black
+                                          : Colors.white,
+                                    )
+                                  : null,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ActionChip(
-                    avatar: const Icon(Icons.add, size: 16),
-                    label: const Text('Custom'),
-                    onPressed: _addColor,
+                    _customChip(label: 'Custom', onPressed: _addColor),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                Text(
+                  'Selected: ${_colors.map((c) => c.name).join(', ')}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: _isDark ? Colors.white70 : Colors.black54,
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Selected: ${_colors.map((c) => c.name).join(', ')}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              _label('Visibility'),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'Featured product',
-                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: const Text('Shown in the Featured section'),
-                value: _featured,
-                onChanged: (v) => setState(() => _featured = v),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'New arrival',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+
+                _label('Visibility'),
+
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'Featured product',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text('Shown in the Featured section'),
+                  value: _featured,
+                  onChanged: (v) => setState(() => _featured = v),
                 ),
-                value: _isNew,
-                onChanged: (v) => setState(() => _isNew = v),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'Active',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'New arrival',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  value: _isNew,
+                  onChanged: (v) => setState(() => _isNew = v),
                 ),
-                subtitle: const Text(
-                  'Inactive products are hidden from customers',
+
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'Active',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text(
+                    'Inactive products are hidden from customers',
+                  ),
+                  value: _active,
+                  onChanged: (v) => setState(() => _active = v),
                 ),
-                value: _active,
-                onChanged: (v) => setState(() => _active = v),
-              ),
-              const SizedBox(height: 20),
-              PrimaryButton(
-                e == null ? 'Add product' : 'Save changes',
-                accent: true,
-                onPressed: _save,
-              ),
-            ],
+
+                const SizedBox(height: 20),
+
+                PrimaryButton(
+                  e == null ? 'Add product' : 'Save changes',
+                  accent: true,
+                  onPressed: _save,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -729,9 +848,11 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
       AppColors.primary,
       Theme.of(context).brightness,
     );
+
     final background = isDarkCtx(context)
         ? const Color(0xFF491B22)
         : AppColors.orangeSoft;
+
     return GestureDetector(
       onTap: f,
       child: Container(
@@ -758,6 +879,180 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CustomSizeDialog extends StatefulWidget {
+  final Set<String> existingSizes;
+
+  const _CustomSizeDialog({required this.existingSizes});
+
+  @override
+  State<_CustomSizeDialog> createState() => _CustomSizeDialogState();
+}
+
+class _CustomSizeDialogState extends State<_CustomSizeDialog> {
+  final _sizeController = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _sizeController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final size = _sizeController.text.trim();
+    if (size.isEmpty) {
+      setState(() => _error = 'Enter a size.');
+      return;
+    }
+    if (widget.existingSizes.any(
+      (existing) => existing.trim().toLowerCase() == size.toLowerCase(),
+    )) {
+      setState(() => _error = 'This size is already added.');
+      return;
+    }
+
+    Navigator.pop(context, size);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return AlertDialog(
+      title: const Text('Add size'),
+      content: TextField(
+        controller: _sizeController,
+        autofocus: true,
+        style: TextStyle(color: isDark ? Colors.white : Colors.black),
+        decoration: InputDecoration(
+          hintText: trs('e.g. 46'),
+          errorText: _error,
+        ),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(onPressed: _submit, child: const Text('Add')),
+      ],
+    );
+  }
+}
+
+class _CustomColorDialog extends StatefulWidget {
+  final Set<String> existingNames;
+
+  const _CustomColorDialog({required this.existingNames});
+
+  @override
+  State<_CustomColorDialog> createState() => _CustomColorDialogState();
+}
+
+class _CustomColorDialogState extends State<_CustomColorDialog> {
+  final _nameController = TextEditingController();
+  var _hex = 0xFF888888;
+  String? _error;
+
+  static const _swatches = [
+    0xFF2E8B57,
+    0xFFE6C229,
+    0xFF7B2CBF,
+    0xFF00A6A6,
+    0xFFB5651D,
+    0xFF888888,
+    0xFFFF8FA3,
+    0xFF0B3D91,
+  ];
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : Colors.black;
+    final hintColor = isDark ? Colors.white54 : Colors.grey.shade500;
+
+    return AlertDialog(
+      title: const Text('Custom color'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _nameController,
+            style: TextStyle(color: textColor),
+            decoration: InputDecoration(
+              hintText: trs('e.g. Lavender'),
+              hintStyle: TextStyle(color: hintColor),
+              errorText: _error,
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final value in _swatches)
+                GestureDetector(
+                  onTap: () => setState(() => _hex = value),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Color(value),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _hex == value
+                            ? AppColors.foreground(
+                                AppColors.primary,
+                                Theme.of(context).brightness,
+                              )
+                            : Colors.transparent,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () {
+            final name = _nameController.text.trim();
+            if (name.isEmpty) {
+              setState(() => _error = 'Enter a color name.');
+              return;
+            }
+            if (widget.existingNames.contains(name.toLowerCase())) {
+              setState(() => _error = 'A color with this name already exists.');
+              return;
+            }
+
+            Navigator.pop(context, ProductColor(name, _hex));
+          },
+          child: const Text('Add'),
+        ),
+      ],
     );
   }
 }

@@ -31,26 +31,42 @@ class _ShopScreenState extends State<ShopScreen> {
         MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 64,
         titleSpacing: 20,
         centerTitle: false,
-        title: const BrandLogo.lockup(height: 36),
+        title: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.055),
+                blurRadius: 18,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: const BrandLogo.symbol(size: 52),
+        ),
         actions: [
           IconButton(
             tooltip: 'Search',
             onPressed: () => push(context, const SearchScreen()),
-            icon: const Icon(Icons.search_rounded),
+            icon: const Icon(Icons.search_rounded, size: 25),
           ),
           IconButton(
             tooltip: 'Notifications',
             onPressed: () => push(context, const NotificationsScreen()),
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: const Icon(Icons.notifications_none_rounded, size: 25),
           ),
           IconButton(
             tooltip: 'Cart',
             onPressed: () => CustomerShell.goTo(context, 3),
             icon: CountBadge(
               count: context.watch<CartStore>().count,
-              child: const Icon(Icons.shopping_bag_outlined),
+              child: const Icon(Icons.shopping_bag_outlined, size: 25),
             ),
           ),
           const SizedBox(width: 8),
@@ -60,6 +76,15 @@ class _ShopScreenState extends State<ShopScreen> {
         maxWidth: 1200,
         child: NestedScrollView(
           headerSliverBuilder: (_, _) => [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                child: Text(
+                  'Shop',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
