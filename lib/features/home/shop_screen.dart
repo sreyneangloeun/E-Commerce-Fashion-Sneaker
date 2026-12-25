@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/widgets/tr_text.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/holiday_effect.dart';
 import '../../core/theme/holiday_theme.dart';
 import '../../core/branding.dart';
 import '../../core/utils/nav.dart';
@@ -26,6 +27,21 @@ class _ShopScreenState extends State<ShopScreen> {
   ProductFilter _filter = const ProductFilter();
 
   @override
+  void initState() {
+    super.initState();
+    HolidayTheme.notifier.addListener(_onThemeChanged);
+  }
+
+  @override
+  void dispose() {
+    HolidayTheme.notifier.removeListener(_onThemeChanged);
+    super.dispose();
+  }
+
+  // Redraws the screen as soon as a new theme is picked.
+  void _onThemeChanged() => setState(() {});
+
+  @override
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogStore>();
     final holiday = HolidayTheme.current();
@@ -33,16 +49,21 @@ class _ShopScreenState extends State<ShopScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final heroHeight =
         (wide ? 250.0 : 210.0) *
-        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+            MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
     final user = context.watch<AuthStore>().current;
     final unread = user == null
         ? 0
         : context.watch<OrderStore>().unreadFor(user.id);
     final background = holiday.isHoliday
-        ? Theme.of(context).scaffoldBackgroundColor
+        ? Color.alphaBlend(
+      (isDarkCtx(context) ? holiday.darkTint : holiday.tint).withValues(
+        alpha: 0.45,
+      ),
+      Theme.of(context).scaffoldBackgroundColor,
+    )
         : (isDarkCtx(context)
-              ? Theme.of(context).scaffoldBackgroundColor
-              : const Color(0xFFF7F7F9));
+        ? Theme.of(context).scaffoldBackgroundColor
+        : const Color(0xFFF7F7F9));
     final titleColor = colors.onSurface;
 
     return Scaffold(
@@ -148,68 +169,85 @@ class _ShopScreenState extends State<ShopScreen> {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(24),
-                    child: SizedBox(
-                      height: heroHeight,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (catalog.products.isNotEmpty)
-                            AppImage(catalog.products.first.image),
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [Color(0xF0B91C1C), Color(0xD6B91C1C)],
-                                stops: [0, 1],
+                    child: HolidayEffect(
+                      theme: holiday,
+                      child: SizedBox(
+                        height: heroHeight,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (catalog.products.isNotEmpty)
+                              AppImage(catalog.products.first.image),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: holiday.isHoliday
+                                      ? [
+                                    holiday.accent.withValues(
+                                      alpha: 0.94,
+                                    ),
+                                    holiday.accent.withValues(
+                                      alpha: 0.82,
+                                    ),
+                                  ]
+                                      : const [
+                                    Color(0xF0B91C1C),
+                                    Color(0xD6B91C1C),
+                                  ],
+                                  stops: const [0, 1],
+                                ),
                               ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text(
-                                  'THE NEW EDIT',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    letterSpacing: 2,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                const Text(
-                                  'Find your next\nfavorite.',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 26,
-                                    height: 1.15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                const Row(
-                                  children: [
-                                    Text(
-                                      'Explore new arrivals',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    SizedBox(width: 8),
-                                    Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 18,
+                            Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    holiday.isHoliday
+                                        ? '${holiday.emojis.take(3).join(' ')}  ${holiday.title}'
+                                        : 'THE NEW EDIT',
+                                    style: const TextStyle(
                                       color: Colors.white,
+                                      letterSpacing: 2,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
                                     ),
-                                  ],
-                                ),
-                              ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Find your next\nfavorite.',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 26,
+                                      height: 1.15,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  const Row(
+                                    children: [
+                                      Text(
+                                        'Explore new arrivals',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      SizedBox(width: 8),
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 18,
+                                        color: Colors.white,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -232,7 +270,7 @@ class _ShopScreenState extends State<ShopScreen> {
                     return InkWell(
                       borderRadius: BorderRadius.circular(16),
                       onTap: () => setState(
-                        () => _filter = ProductFilter(
+                            () => _filter = ProductFilter(
                           categoryId: category?.id,
                           query: _filter.query,
                           brands: _filter.brands,
@@ -267,13 +305,13 @@ class _ShopScreenState extends State<ShopScreen> {
                               ),
                               child: category == null
                                   ? Icon(
-                                      Icons.grid_view_rounded,
-                                      color: AppColors.primary,
-                                    )
+                                Icons.grid_view_rounded,
+                                color: AppColors.primary,
+                              )
                                   : AppImage(
-                                      category.image,
-                                      radius: BorderRadius.circular(15),
-                                    ),
+                                category.image,
+                                radius: BorderRadius.circular(15),
+                              ),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -287,9 +325,9 @@ class _ShopScreenState extends State<ShopScreen> {
                                     : FontWeight.w500,
                                 color: selected
                                     ? AppColors.foreground(
-                                        AppColors.primary,
-                                        Theme.of(context).brightness,
-                                      )
+                                  AppColors.primary,
+                                  Theme.of(context).brightness,
+                                )
                                     : null,
                               ),
                             ),

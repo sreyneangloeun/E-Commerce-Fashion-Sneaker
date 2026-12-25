@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/widgets/tr_text.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/holiday_theme.dart';
+import '../../core/theme/holiday_effect.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/nav.dart';
 import '../../core/widgets/widgets.dart';
@@ -34,6 +35,15 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   bool _googleLoading = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Apply the holiday theme saved on this phone.
+    HolidayTheme.load().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
@@ -91,12 +101,12 @@ class _LoginScreenState extends State<LoginScreen> {
             content: const SingleChildScrollView(
               child: Text(
                 'The Google integration is built in, but this build has no Google client ID.\n\n'
-                '1. Google Cloud Console → APIs & Services → Credentials.\n'
-                '2. Create an Android OAuth client using your package name and SHA-1.\n'
-                '3. Create a Web application OAuth client.\n'
-                '4. Rebuild with:\n'
-                '--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>\n\n'
-                'See GOOGLE_SIGNIN_SETUP.md.',
+                    '1. Google Cloud Console → APIs & Services → Credentials.\n'
+                    '2. Create an Android OAuth client using your package name and SHA-1.\n'
+                    '3. Create a Web application OAuth client.\n'
+                    '4. Rebuild with:\n'
+                    '--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>\n\n'
+                    'See GOOGLE_SIGNIN_SETUP.md.',
               ),
             ),
             actions: [
@@ -180,22 +190,21 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // One decoration placed in the header. It never blocks taps.
+  // One emoji placed in the header. It never blocks taps.
   Widget _ornament(
-    IconData icon,
-    Color color,
-    double size, {
-    double? left,
-    double? right,
-    required double top,
-  }) {
+      String emoji,
+      double size, {
+        double? left,
+        double? right,
+        required double top,
+      }) {
     return Positioned(
       left: left,
       right: right,
       top: top,
       child: IgnorePointer(
         child: ExcludeSemantics(
-          child: Icon(icon, size: size, color: color),
+          child: Text(emoji, style: TextStyle(fontSize: size)),
         ),
       ),
     );
@@ -275,19 +284,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!_holiday.isHoliday) return content;
 
-    final d = _holiday.decorations;
+    final e = _holiday.emojis;
 
     return Stack(
       children: [
         content,
-        _ornament(d[0].$1, d[0].$2, 22, left: 30, top: 46),
-        _ornament(d[0].$1, d[0].$2, 14, left: 82, top: 96),
-        _ornament(d[0].$1, d[0].$2, 18, right: 40, top: 52),
-        _ornament(d[1].$1, d[1].$2, 20, right: 86, top: 96),
-        _ornament(d[1].$1, d[1].$2, 12, left: 64, top: 150),
-        _ornament(d[2].$1, d[2].$2, 34, left: 22, top: 122),
-        _ornament(d[3].$1, d[3].$2, 28, right: 26, top: 128),
-        _ornament(d[0].$1, d[0].$2, 12, right: 70, top: 170),
+        _ornament(e[0], 34, left: 24, top: 60),
+        _ornament(e[1 % e.length], 30, right: 28, top: 64),
+        _ornament(e[2 % e.length], 28, left: 44, top: 126),
+        _ornament(e[3 % e.length], 28, right: 40, top: 130),
       ],
     );
   }
@@ -324,7 +329,9 @@ class _LoginScreenState extends State<LoginScreen> {
       // Status bar icons that stay readable on the soft red background.
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: isDark ? theme.scaffoldBackgroundColor : Colors.white,
+        backgroundColor: isDark
+            ? theme.scaffoldBackgroundColor
+            : Colors.white,
         body: Container(
           width: double.infinity,
           height: double.infinity,
@@ -344,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  _header(compact),
+                  HolidayEffect(theme: _holiday, child: _header(compact)),
                   SafeArea(
                     top: false,
                     child: Padding(
@@ -472,20 +479,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                     onPressed: _googleLoading ? null : _google,
                                     icon: _googleLoading
                                         ? const SizedBox(
-                                            width: 20,
-                                            height: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
                                         : const Text(
-                                            'G',
-                                            style: TextStyle(
-                                              color: Color(0xFF4285F4),
-                                              fontSize: 24,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
+                                      'G',
+                                      style: TextStyle(
+                                        color: Color(0xFF4285F4),
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
                                   ),
                                   const SizedBox(width: 18),
                                   _socialButton(
@@ -538,10 +545,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 children: [
                                   Text(
                                     'Demo:',
-                                    style: TextStyle(
-                                      color: muted,
-                                      fontSize: 12,
-                                    ),
+                                    style: TextStyle(color: muted, fontSize: 12),
                                   ),
                                   _demoLink(
                                     'Customer',

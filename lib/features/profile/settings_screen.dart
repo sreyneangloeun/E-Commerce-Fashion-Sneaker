@@ -11,6 +11,7 @@ import '../../core/utils/nav.dart';
 import '../../core/widgets/widgets.dart';
 import '../../services/auth_store.dart';
 import '../../services/settings_store.dart';
+import '../../core/theme/holiday_theme_tile.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -58,7 +59,7 @@ class SettingsScreen extends StatelessWidget {
               icon: Icons.language_rounded,
               title: context.tr('Language'),
               subtitle: supportedLanguages[s.language],
-              onTap: () => push(context, const LanguageScreen()),
+              onTap: () => push(context, const HolidayThemeTile(),),
             ),
             head('Notifications'),
             SettingsTile(

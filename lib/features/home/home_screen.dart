@@ -6,11 +6,12 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../core/widgets/tr_text.dart';
 import '../../core/branding.dart';
-import '../../core/theme/holiday_theme.dart';
 
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/holiday_theme.dart';
+import '../../core/theme/holiday_effect.dart';
 import '../../core/utils/l10n.dart';
 import '../../core/utils/nav.dart';
 import '../../core/widgets/widgets.dart';
@@ -31,8 +32,6 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cat = context.watch<CatalogStore>();
     final user = context.watch<AuthStore>().current;
-    final holiday = HolidayTheme.current();
-    final colors = Theme.of(context).colorScheme;
     final unread = user == null
         ? 0
         : context.watch<OrderStore>().unreadFor(user.id);
@@ -43,7 +42,7 @@ class HomeScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: holiday.isHoliday || isDarkCtx(context)
+      backgroundColor: isDarkCtx(context)
           ? Theme.of(context).scaffoldBackgroundColor
           : const Color(0xFFF7F7F9),
       body: ResponsiveBody(
@@ -52,214 +51,209 @@ class HomeScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.only(bottom: 30),
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 52,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                color: holiday.isHoliday
-                                    ? colors.surface
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [headerShadow],
-                              ),
-                              child: const BrandLogo.symbol(size: 52),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              width: 52,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                color: holiday.isHoliday
-                                    ? colors.surface
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [headerShadow],
-                              ),
-                              child: IconButton(
-                                tooltip: context.tr('Categories'),
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 52,
-                                  height: 52,
-                                ),
-                                padding: EdgeInsets.zero,
-                                onPressed: () => CustomerShell.goTo(context, 1),
-                                icon: Icon(
-                                  Icons.grid_view_rounded,
-                                  size: 23,
-                                  color: holiday.isHoliday
-                                      ? colors.onSurface
-                                      : const Color(0xFF25252A),
-                                ),
-                              ),
-                            ),
-                            const Spacer(),
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: holiday.isHoliday
-                                    ? colors.surface
-                                    : Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [headerShadow],
-                              ),
-                              child: IconButton(
-                                tooltip: context.tr('Notifications'),
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 48,
-                                  height: 48,
-                                ),
-                                padding: EdgeInsets.zero,
-                                onPressed: () =>
-                                    push(context, const NotificationsScreen()),
-                                icon: CountBadge(
-                                  count: unread,
-                                  child: Icon(
-                                    Icons.notifications_none_rounded,
-                                    size: 25,
-                                    color: holiday.isHoliday
-                                        ? colors.onSurface
-                                        : const Color(0xFF25252A),
-                                  ),
-                                ),
-                              ),
-                            ),
+              ValueListenableBuilder<String?>(
+                valueListenable: HolidayTheme.notifier,
+                builder: (context, _, _) {
+                  final holiday = HolidayTheme.current();
+
+                  return HolidayEffect(
+                    theme: holiday,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                      decoration: holiday.isHoliday
+                          ? BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            isDarkCtx(context)
+                                ? holiday.darkTint
+                                : holiday.tint,
+                            isDarkCtx(context)
+                                ? Theme.of(context).scaffoldBackgroundColor
+                                : const Color(0xFFF7F7F9),
                           ],
                         ),
-                        const SizedBox(height: 18),
-                        Text(
-                          holiday.title ?? 'Discover',
-                          style: TextStyle(
-                            fontFamily: 'serif',
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                            color: holiday.isHoliday
-                                ? AppColors.foreground(
-                                    AppColors.primary,
-                                    Theme.of(context).brightness,
-                                  )
-                                : const Color(0xFF25252A),
-                            height: 1.15,
+                      )
+                          : null,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [headerShadow],
+                                ),
+                                child: const BrandLogo.symbol(size: 52),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [headerShadow],
+                                ),
+                                child: IconButton(
+                                  tooltip: context.tr('Categories'),
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 52,
+                                    height: 52,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  onPressed: () => CustomerShell.goTo(context, 1),
+                                  icon: const Icon(
+                                    Icons.grid_view_rounded,
+                                    size: 23,
+                                    color: Color(0xFF25252A),
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [headerShadow],
+                                ),
+                                child: IconButton(
+                                  tooltip: context.tr('Notifications'),
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 48,
+                                    height: 48,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  onPressed: () =>
+                                      push(context, const NotificationsScreen()),
+                                  icon: CountBadge(
+                                    count: unread,
+                                    child: const Icon(
+                                      Icons.notifications_none_rounded,
+                                      size: 25,
+                                      color: Color(0xFF25252A),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          holiday.subtitle ?? 'Your Best Clothes',
-                          style: TextStyle(
-                            fontSize: holiday.isHoliday ? 14 : 26,
-                            fontWeight: FontWeight.w500,
-                            color: holiday.isHoliday
-                                ? colors.onSurfaceVariant
-                                : const Color(0xFF77777E),
-                            height: 1.2,
-                          ),
-                        ),
-                        if (holiday.isHoliday)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                for (final (icon, color)
-                                    in holiday.decorations.take(3)) ...[
-                                  Icon(icon, size: 16, color: color),
-                                  const SizedBox(width: 7),
+                          const SizedBox(height: 18),
+                          if (holiday.isHoliday)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                children: [
+                                  for (final emoji in holiday.emojis.take(5))
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: Text(
+                                        emoji,
+                                        style: const TextStyle(fontSize: 22),
+                                      ),
+                                    ),
                                 ],
-                              ],
+                              ),
+                            ),
+                          Text(
+                            holiday.title ?? 'Discover',
+                            style: TextStyle(
+                              fontFamily: 'serif',
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              color: Theme.of(context).colorScheme.onSurface,
+                              height: 1.15,
                             ),
                           ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () =>
-                                    push(context, const SearchScreen()),
-                                child: Container(
-                                  height: 52,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: holiday.isHoliday
-                                        ? colors.surface
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(28),
-                                    boxShadow: [headerShadow],
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.search_rounded,
-                                        size: 20,
-                                        color: holiday.isHoliday
-                                            ? colors.onSurfaceVariant
-                                            : const Color(0xFF77777E),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          'Search sneakers, hoodies...',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: holiday.isHoliday
-                                                ? colors.onSurfaceVariant
-                                                : const Color(0xFF77777E),
-                                            fontSize: 14,
+                          Text(
+                            holiday.subtitle ?? 'Your Best Clothes',
+                            style: TextStyle(
+                              fontSize: holiday.isHoliday ? 16 : 26,
+                              fontWeight: FontWeight.w500,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => push(context, const SearchScreen()),
+                                  child: Container(
+                                    height: 52,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(28),
+                                      boxShadow: [headerShadow],
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.search_rounded,
+                                          size: 20,
+                                          color: Color(0xFF77777E),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            'Search sneakers, hoodies...',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Color(0xFF77777E),
+                                              fontSize: 14,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Container(
-                              width: 52,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                color: holiday.isHoliday
-                                    ? colors.surface
-                                    : Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [headerShadow],
-                              ),
-                              child: IconButton(
-                                tooltip: context.tr('Search'),
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 52,
-                                  height: 52,
+                              const SizedBox(width: 10),
+                              Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [headerShadow],
                                 ),
-                                padding: EdgeInsets.zero,
-                                onPressed: () =>
-                                    push(context, const SearchScreen()),
-                                icon: Icon(
-                                  Icons.auto_awesome_rounded,
-                                  size: 23,
-                                  color: holiday.isHoliday
-                                      ? colors.primary
-                                      : const Color(0xFF6559D6),
+                                child: IconButton(
+                                  tooltip: context.tr('Search'),
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 52,
+                                    height: 52,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  onPressed: () =>
+                                      push(context, const SearchScreen()),
+                                  icon: const Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 23,
+                                    color: Color(0xFF6559D6),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
               const SizedBox(height: 24),
               const _HeroCarousel(),
@@ -414,7 +408,7 @@ class _HorizontalProducts extends StatelessWidget {
     final cardW = (w * 0.44).clamp(150.0, 220.0);
     return SizedBox(
       height:
-          cardW +
+      cardW +
           140 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
@@ -440,25 +434,25 @@ class _HeroCarouselState extends State<_HeroCarousel> {
 
   static final _banners = [
     (
-      MockData.photo(11, w: 1200),
-      'AIR JORDAN',
-      'The icon returns',
-      'Shop Jordan',
-      'Air Jordan',
+    MockData.photo(11, w: 1200),
+    'AIR JORDAN',
+    'The icon returns',
+    'Shop Jordan',
+    'Air Jordan',
     ),
     (
-      MockData.photo(27, w: 1200),
-      'AIR MAX 90',
-      'Up to 20% off',
-      'Shop Nike',
-      'Nike',
+    MockData.photo(27, w: 1200),
+    'AIR MAX 90',
+    'Up to 20% off',
+    'Shop Nike',
+    'Nike',
     ),
     (
-      MockData.photo(25, w: 1200),
-      'NEW BALANCE',
-      'Pastel season is here',
-      'Shop NB',
-      'New Balance',
+    MockData.photo(25, w: 1200),
+    'NEW BALANCE',
+    'Pastel season is here',
+    'Shop NB',
+    'New Balance',
     ),
   ];
 
@@ -612,9 +606,9 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                 decoration: BoxDecoration(
                   color: i == _i
                       ? AppColors.foreground(
-                          AppColors.primary,
-                          Theme.of(context).brightness,
-                        )
+                    AppColors.primary,
+                    Theme.of(context).brightness,
+                  )
                       : Theme.of(context).colorScheme.outline,
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -635,7 +629,9 @@ class _PromoBanner extends StatelessWidget {
       AppColors.primary,
       Theme.of(context).brightness,
     );
-    final accentBackground = Theme.of(context).colorScheme.primaryContainer;
+    final accentBackground = isDarkCtx(context)
+        ? const Color(0xFF491B22)
+        : AppColors.orangeSoft;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
       child: Container(

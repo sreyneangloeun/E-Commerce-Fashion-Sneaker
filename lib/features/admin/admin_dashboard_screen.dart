@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../core/widgets/tr_text.dart';
 import '../../core/branding.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/holiday_effect.dart';
+import '../../core/theme/holiday_theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/nav.dart';
 import '../../core/widgets/widgets.dart';
@@ -57,12 +59,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     // ==========================================
 
     Widget stat(
-      IconData icon,
-      String label,
-      String value,
-      String detail, {
-      Color? color,
-    }) {
+        IconData icon,
+        String label,
+        String value,
+        String detail, {
+          Color? color,
+        }) {
       final statColor = color ?? _red;
       return AppCard(
         onTap: switch (label) {
@@ -177,65 +179,97 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     // WELCOME BANNER
                     // ==========================================
 
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [AppColors.primary, AppColors.primaryHover],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _red.withValues(alpha: 0.18),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Row(
-                            children: [
-                              Icon(
-                                Icons.storefront_rounded,
-                                color: Colors.white,
-                                size: 20,
+                    ValueListenableBuilder<String?>(
+                      valueListenable: HolidayTheme.notifier,
+                      builder: (context, _, _) {
+                        final holiday = HolidayTheme.current();
+
+                        return HolidayEffect(
+                          theme: holiday,
+                          child: Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: holiday.isHoliday
+                                    ? [
+                                  holiday.accent,
+                                  Color.lerp(holiday.accent, Colors.black, 0.25)!,
+                                ]
+                                    : [AppColors.primary, AppColors.primaryHover],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
                               ),
-                              SizedBox(width: 8),
-                              Text(
-                                'STORE OVERVIEW',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  letterSpacing: 1.5,
-                                  fontWeight: FontWeight.w800,
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: (holiday.isHoliday ? holiday.accent : _red)
+                                      .withValues(alpha: 0.18),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 8),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Welcome back, ${auth.current?.name.split(' ').first ?? ''}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 23,
-                              fontWeight: FontWeight.w900,
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.storefront_rounded,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'STORE OVERVIEW',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        letterSpacing: 1.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                if (holiday.isHoliday) ...[
+                                  Text(
+                                    holiday.emojis.take(5).join('  '),
+                                    style: const TextStyle(fontSize: 22),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    holiday.title!,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                ],
+                                Text(
+                                  'Welcome back, ${auth.current?.name.split(' ').first ?? ''}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 23,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 7),
+                                const Text(
+                                  'Your store at a glance. Manage what matters today.',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 7),
-                          const Text(
-                            'Your store at a glance. Manage what matters today.',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
 
                     const SizedBox(height: 18),
@@ -373,17 +407,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                         ? const Color(0xFF7F1D1D)
                                         : const Color(0xFFFEE2E2),
                                     color: WidgetStateProperty.resolveWith((
-                                      states,
-                                    ) {
+                                        states,
+                                        ) {
                                       return states.contains(
-                                            WidgetState.selected,
-                                          )
+                                        WidgetState.selected,
+                                      )
                                           ? (isDark
-                                                ? const Color(0xFF7F1D1D)
-                                                : const Color(0xFFFEE2E2))
+                                          ? const Color(0xFF7F1D1D)
+                                          : const Color(0xFFFEE2E2))
                                           : (isDark
-                                                ? const Color(0xFF252525)
-                                                : Colors.white);
+                                          ? const Color(0xFF252525)
+                                          : Colors.white);
                                     }),
                                     side: BorderSide(
                                       color: isDark
@@ -418,7 +452,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       context,
                       'Recent orders',
                       'View all',
-                      () => AdminShell.tab.value = 2,
+                          () => AdminShell.tab.value = 2,
                     ),
 
                     AppCard(
@@ -521,7 +555,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       context,
                       'Low-stock alerts',
                       'Inventory',
-                      () => push(context, const AdminInventoryScreen()),
+                          () => push(context, const AdminInventoryScreen()),
                     ),
 
                     if (low.isEmpty)
@@ -585,11 +619,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // ==========================================
 
   Widget _actionChip(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) {
+      BuildContext context, {
+        required IconData icon,
+        required String label,
+        required VoidCallback onPressed,
+      }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ActionChip(
@@ -615,11 +649,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // ==========================================
 
   Widget _section(
-    BuildContext context,
-    String title,
-    String? action,
-    VoidCallback? onPressed,
-  ) {
+      BuildContext context,
+      String title,
+      String? action,
+      VoidCallback? onPressed,
+      ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, left: 2),
       child: Row(
