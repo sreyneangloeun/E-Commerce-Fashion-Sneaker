@@ -45,20 +45,22 @@ class AdminOrderDetailScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           children: [
-            Row(
+            // Chips wrap to a new line on narrow screens.
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 StatusChip(o.status.label, o.status.color),
-                const SizedBox(width: 8),
                 StatusChip(
                   'Payment ${o.paymentStatus.label.toLowerCase()}',
                   o.paymentStatus.color,
                 ),
-                const Spacer(),
-                Text(
-                  dateTime(o.createdAt),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              dateTime(o.createdAt),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 18),
             AppCard(
@@ -71,6 +73,9 @@ class AdminOrderDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<OrderStatus>(
+                    // Rebuilds the field when the status changes elsewhere.
+                    key: ValueKey(o.status),
+                    isExpanded: true,
                     initialValue: o.status,
                     decoration: InputDecoration(labelText: trs('Order status')),
                     items: [
@@ -97,6 +102,8 @@ class AdminOrderDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<PaymentStatus>(
+                    key: ValueKey(o.paymentStatus),
+                    isExpanded: true,
                     initialValue: o.paymentStatus,
                     decoration: InputDecoration(
                       labelText: trs('Payment status'),
@@ -200,6 +207,7 @@ class AdminOrderDetailScreen extends StatelessWidget {
                               ],
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             money(it.total),
                             style: const TextStyle(fontWeight: FontWeight.w800),

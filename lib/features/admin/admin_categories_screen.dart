@@ -64,6 +64,7 @@ class AdminCategoriesScreen extends StatelessWidget {
                       .where((p) => p.categoryId == c.id)
                       .length;
                   return AppCard(
+                    key: ValueKey(c.id),
                     padding: const EdgeInsets.all(10),
                     child: Row(
                       children: [
@@ -146,6 +147,7 @@ class AdminCategoriesScreen extends StatelessWidget {
                       .where((p) => p.brand == b.name)
                       .length;
                   return AppCard(
+                    key: ValueKey(b.id),
                     child: Row(
                       children: [
                         CircleAvatar(
@@ -230,29 +232,31 @@ class AdminCategoriesScreen extends StatelessWidget {
     final c = TextEditingController(text: b?.name);
     final v = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(b == null ? 'New brand' : 'Rename brand'),
-        content: TextField(
-          controller: c,
-          autofocus: true,
-          decoration: InputDecoration(hintText: trs('Brand name')),
+      builder: (ctx) => _ControllerOwner(
+        controller: c,
+        child: AlertDialog(
+          title: Text(b == null ? 'New brand' : 'Rename brand'),
+          content: TextField(
+            controller: c,
+            autofocus: true,
+            decoration: InputDecoration(hintText: trs('Brand name')),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, c.text.trim()),
+              child: const Text('Save'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
-    c.dispose();
     if (v == null || v.isEmpty || !context.mounted) return;
     if (cat.allBrands.any(
-      (x) => x.name.toLowerCase() == v.toLowerCase() && x.id != b?.id,
+          (x) => x.name.toLowerCase() == v.toLowerCase() && x.id != b?.id,
     )) {
       snack(context, 'That brand already exists', error: true);
       return;
@@ -263,7 +267,9 @@ class AdminCategoriesScreen extends StatelessWidget {
       );
     } else {
       // Renaming keeps products in sync.
-      for (final p in cat.allProducts.where((p) => p.brand == b.name)) {
+      final products =
+      cat.allProducts.where((p) => p.brand == b.name).toList();
+      for (final p in products) {
         cat.saveProduct(p.copyWith(brand: v));
       }
       cat.saveBrand(b.copyWith(name: v));
@@ -275,90 +281,92 @@ class AdminCategoriesScreen extends StatelessWidget {
     final cat = context.read<CatalogStore>();
     final name = TextEditingController(text: existing?.name);
     var image = existing?.image ?? MockData.photo(19, w: 500);
+    var n = '';
     final res = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: Text(existing == null ? 'New category' : 'Edit category'),
-          content: SizedBox(
-            width: 360,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: name,
-                  autofocus: true,
-                  decoration: InputDecoration(hintText: trs('Category name')),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Cover image',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 68,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      for (final i in [
-                        3,
-                        6,
-                        19,
-                        15,
-                        14,
-                        18,
-                        32,
-                        34,
-                        29,
-                        11,
-                        21,
-                        24,
-                      ])
-                        GestureDetector(
-                          onTap: () =>
-                              setS(() => image = MockData.photo(i, w: 500)),
-                          child: Container(
-                            width: 64,
-                            margin: const EdgeInsets.only(right: 8),
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: image == MockData.photo(i, w: 500)
-                                    ? AppColors.orange
-                                    : Colors.transparent,
-                                width: 2,
+      builder: (ctx) => _ControllerOwner(
+        controller: name,
+        child: StatefulBuilder(
+          builder: (ctx, setS) => AlertDialog(
+            title: Text(existing == null ? 'New category' : 'Edit category'),
+            content: SizedBox(
+              width: 360,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: name,
+                    autofocus: true,
+                    decoration: InputDecoration(hintText: trs('Category name')),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Cover image',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 68,
+                    // SingleChildScrollView works inside AlertDialog;
+                    // a ListView can fail its layout assertion there.
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final i in const [
+                            3, 6, 19, 15, 14, 18, 32, 34, 29, 11, 21, 24,
+                          ])
+                            GestureDetector(
+                              onTap: () => setS(
+                                    () => image = MockData.photo(i, w: 500),
+                              ),
+                              child: Container(
+                                width: 64,
+                                height: 68,
+                                margin: const EdgeInsets.only(right: 8),
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: image == MockData.photo(i, w: 500)
+                                        ? AppColors.orange
+                                        : Colors.transparent,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: AppImage(
+                                  MockData.photo(i, w: 200),
+                                  width: 60,
+                                  height: 64,
+                                  radius: BorderRadius.circular(9),
+                                ),
                               ),
                             ),
-                            child: AppImage(
-                              MockData.photo(i, w: 200),
-                              radius: BorderRadius.circular(9),
-                            ),
-                          ),
-                        ),
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  n = name.text.trim();
+                  Navigator.pop(ctx, true);
+                },
+                child: const Text('Save'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
-            ),
-          ],
         ),
       ),
     );
-    final n = name.text.trim();
-    name.dispose();
     if (res != true || !context.mounted) return;
     if (n.isEmpty) {
       snack(context, 'Name is required', error: true);
@@ -368,7 +376,7 @@ class AdminCategoriesScreen extends StatelessWidget {
       cat.saveCategory(
         Category(
           id:
-              n.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '') +
+          n.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '') +
               DateTime.now().millisecondsSinceEpoch.toString().substring(9),
           name: n,
           image: image,
@@ -379,4 +387,26 @@ class AdminCategoriesScreen extends StatelessWidget {
     }
     snack(context, 'Category saved');
   }
+}
+
+/// Disposes the controller only after the dialog has fully closed.
+class _ControllerOwner extends StatefulWidget {
+  final TextEditingController controller;
+  final Widget child;
+
+  const _ControllerOwner({required this.controller, required this.child});
+
+  @override
+  State<_ControllerOwner> createState() => _ControllerOwnerState();
+}
+
+class _ControllerOwnerState extends State<_ControllerOwner> {
+  @override
+  void dispose() {
+    widget.controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
